@@ -4,6 +4,7 @@ Resultado: datos/piedras.csv. Solo se buscan las piedras que aún no tienen cate
 así que se puede ejecutar cada semana sin repetir trabajo. Se puede corregir a mano:
 si una fila tiene estado "manual", el script no la toca.
 """
+import datetime
 import re
 import sys
 import unicodedata
@@ -72,10 +73,13 @@ def main():
     catalogo = leer_csv("catalogo.csv")
     previas = {f["slug"]: f for f in leer_csv("piedras.csv")}
     limite = int(sys.argv[1]) if len(sys.argv) > 1 else 10**6
+    # Las que no se encontraron se vuelven a intentar solo los lunes.
+    reintentar = datetime.date.today().weekday() == 0
     filas, hechas = [], 0
     for p in catalogo:
         vieja = previas.get(p["slug"])
-        if vieja and (vieja["estado"] in ("ok", "manual") or hechas >= limite):
+        if vieja and (vieja["estado"] in ("ok", "manual", "repetida") or hechas >= limite
+                      or (vieja["estado"] == "sin_categoria" and not reintentar)):
             filas.append(vieja)
             continue
         if hechas >= limite:
@@ -93,6 +97,16 @@ def main():
         filas.append({"slug": p["slug"], "nombre": p["nombre"], "qid": qid or "",
                       "categoria": cat or "", "estado": "ok" if cat else "sin_categoria"})
         print(f"{p['slug']}: {cat or '-'}")
+    # Si dos piedras caen en la misma categoría (p. ej. «Cuarzo rosa» en «Quartz»), las fotos
+    # no sabrían a cuál ir: se queda la de nombre más corto, que suele ser la general.
+    por_cat = {}
+    for f in filas:
+        if f.get("categoria") and f.get("estado") != "manual":
+            por_cat.setdefault(f["categoria"], []).append(f)
+    for grupo in por_cat.values():
+        for f in sorted(grupo, key=lambda f: len(f["nombre"]))[1:]:
+            print(f"  {f['slug']} comparte categoría con otra piedra: se deja sin fotos")
+            f["categoria"], f["estado"] = "", "repetida"
     escribir_csv("piedras.csv", filas, CAMPOS)
     ok = sum(1 for f in filas if f.get("categoria"))
     print(f"Piedras con categoría en Commons: {ok} de {len(filas)}")

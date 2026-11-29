@@ -169,7 +169,7 @@ crocoita,Crocoíta,Q422903,Crocoite,ok
 cuarzo,Cuarzo,Q43010,Quartz,ok
 cuarzo-actinolita,Cuarzo Actinolita,,,sin_categoria
 cuarzo-agnitita,Cuarzo Agnitita,,,sin_categoria
-cuarzo-ahumado,Cuarzo Ahumado,Q429935,Smoky quartz,ok
+cuarzo-ahumado,Cuarzo Ahumado,Q429935,Smoky quartz,manual
 cuarzo-ahumado-con-aegirina,Cuarzo Ahumado con Aegirina,,,sin_categoria
 cuarzo-ahumado-grafico-en-feldespato,Cuarzo Ahumado Gráfico en Feldespato,,,sin_categoria
 cuarzo-albaricoque,Cuarzo Albaricoque,,,sin_categoria
@@ -226,17 +226,17 @@ cuarzo-litio,Cuarzo Litio,,,sin_categoria
 cuarzo-mandarina,Cuarzo Mandarina,,,sin_categoria
 cuarzo-messina,Cuarzo Messina,,,sin_categoria
 cuarzo-moldau,Cuarzo Moldau,,,sin_categoria
-cuarzo-morion,Cuarzo Morión,Q429935,Smoky quartz,ok
+cuarzo-morion,Cuarzo Morión,Q429935,,repetida
 cuarzo-nieve,Cuarzo Nieve,Q2712907,Milk quartz,ok
 cuarzo-nirvana,Cuarzo Nirvana,,,sin_categoria
 cuarzo-nuboso-de-madagascar,Cuarzo Nuboso de Madagascar,,,sin_categoria
 cuarzo-ojo-de-gato,Cuarzo Ojo de Gato,,,sin_categoria
 cuarzo-oro-verde,Cuarzo Oro Verde,,,sin_categoria
-cuarzo-prasiolita,Cuarzo Prasiolita,Q429742,Aventurine,ok
+cuarzo-prasiolita,Cuarzo Prasiolita,Q429742,Prasiolite,manual
 cuarzo-rio-naranja,Cuarzo Río Naranja,,,sin_categoria
 cuarzo-rojo-bosquimano-en-cascada,Cuarzo Rojo Bosquimano en Cascada,,,sin_categoria
 cuarzo-rojo-chino,Cuarzo Rojo Chino,,,sin_categoria
-cuarzo-rosa,Cuarzo Rosa,Q43010,Quartz,ok
+cuarzo-rosa,Cuarzo Rosa,Q43010,Rose quartz,manual
 cuarzo-rosa-ahumado,Cuarzo Rosa Ahumado,,,sin_categoria
 cuarzo-rosa-cuarteado,Cuarzo Rosa Cuarteado,,,sin_categoria
 cuarzo-rutilado,Cuarzo Rutilado,,,sin_categoria
@@ -489,7 +489,7 @@ piedra-de-luna-azul,Piedra de Luna Azul,,,sin_categoria
 piedra-de-luna-negra,Piedra de Luna Negra,,,sin_categoria
 piedra-de-luna-purpura,Piedra de Luna Púrpura,,,sin_categoria
 piedra-de-santuario,Piedra de Santuario,,,sin_categoria
-piedra-de-sol,Piedra de Sol,Q429902,Oligoclase,ok
+piedra-de-sol,Piedra de Sol,Q429902,Sunstone,manual
 piedra-de-sol-rosa,Piedra de Sol Rosa,,,sin_categoria
 piedra-de-solidaridad,Piedra de Solidaridad,,,sin_categoria
 piedra-de-suenos,Piedra de Sueños,,,sin_categoria
