@@ -32,6 +32,8 @@ jobs:
     timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}  # lo último de la rama, con los datos del día anterior
 
       - uses: actions/setup-python@v5
         with:

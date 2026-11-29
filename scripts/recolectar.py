@@ -28,12 +28,14 @@ CAMPOS_DESC = ["pageid", "titulo", "motivo", "fecha"]
 
 # Subcategorías que no son fotos de la piedra en sí.
 SUBCAT_MALA = re.compile(
-    r"jewel|jewell?ery|necklace|\brings?\b|earring|bead|art\b|artwork|sculpture|carving|stamp|coin|"
-    r"logo|map|mine\b|mines\b|quarr|locality|localities|building|people|shop|drawing|diagram|"
-    r"structure|model|illustration|text|book|painting|museum.*building|in fiction|in heraldry|"
-    r"coat of arms|by country|by locality|by color|deposits|industry|mining",
+    r"jewel|jewell?ery|necklace|\brings?\b|earring|bead|\bart\b|artwork|sculpture|carving|stamp|coin|"
+    r"logo|\bmaps?\b|building|people|shop|drawing|diagram|structure|model|illustration|text|book|"
+    r"painting|in fiction|in heraldry|coat of arms|industry|mining|\bmines in\b|quarries in|"
+    r"geology of|deposits|thin section|microscop|SVG|icon|video|audio",
     re.I,
 )
+PROFUNDIDAD = 3          # niveles de subcategorías que se miran
+MAX_CATEGORIAS = 80      # por piedra y día, para no eternizarse
 TITULO_MALO = re.compile(r"\.(svg|gif|tiff?|webp|pdf|djvu|ogg|webm|stl)$|diagram|structure|map\b|"
                          r"logo|stamp|drawing|chart|spectrum|graph|lattice|unit cell", re.I)
 MIME_OK = {"image/jpeg", "image/png"}
@@ -60,6 +62,18 @@ def miembros(categoria, tipo):
         cont = r["continue"]
 
 
+def buscar_representa(qid):
+    out, cont = [], {}
+    while len(out) < 2000:
+        r = api(COMMONS_API, action="query", list="search", srnamespace="6", srlimit="500",
+                srsearch=f"haswbstatement:P180={qid} filetype:bitmap", srprop="", **cont)
+        out += r.get("query", {}).get("search", [])
+        if "continue" not in r:
+            break
+        cont = r["continue"]
+    return out
+
+
 def licencia_valida(meta):
     """Devuelve (licencia, url) si es libre y sin restricciones; si no, (None, motivo)."""
     val = lambda k: sin_html(meta.get(k, {}).get("value", ""))
@@ -76,8 +90,8 @@ def licencia_valida(meta):
 
 
 def detalles(pageids):
-    r = api(COMMONS_API, action="query", pageids="|".join(map(str, pageids)), prop="imageinfo",
-            iiprop="url|mime|size|extmetadata", iiurlwidth="330",
+    r = api(COMMONS_API, action="query", pageids="|".join(map(str, pageids)), prop="imageinfo|categories",
+            cllimit="max", clshow="!hidden", iiprop="url|mime|size|extmetadata", iiurlwidth="330",
             iiextmetadatafilter="LicenseShortName|LicenseUrl|Artist|Credit|Restrictions|Copyrighted")
     return r.get("query", {}).get("pages", [])
 
@@ -91,28 +105,48 @@ def main():
     vistas = {f["pageid"] for f in fotos} | {d["pageid"] for d in descartadas}
     cat_a_slug = {p["categoria"]: p["slug"] for p in piedras}
 
-    # 1) Qué archivos hay en la categoría de cada piedra, y a qué profundidad.
+    # 1) Qué archivos hay para cada piedra, y a qué profundidad. Cada día se revisan
+    #    primero las piedras que hace más tiempo que no se miran.
+    revisiones = {r["slug"]: r["fecha"] for r in leer_csv("revisiones.csv")}
+    piedras.sort(key=lambda p: revisiones.get(p["slug"], ""))
     encontrados = defaultdict(dict)  # pageid -> {slug: profundidad}
     titulos = {}
-    for i, p in enumerate(piedras):
+
+    def apuntar(pid, titulo, slug, prof):
+        titulos[pid] = titulo
+        prev = encontrados[pid].get(slug)
+        encontrados[pid][slug] = prof if prev is None else min(prev, prof)
+
+    revisadas = 0
+    for p in piedras:
         if (time.time() - inicio) / 60 > MAX_MINUTOS * 0.6:
-            print(f"Tiempo agotado listando categorías ({i} de {len(piedras)}); seguimos mañana.")
             break
         try:
-            niveles = [(p["categoria"], 0)]
-            for sc in miembros(p["categoria"], "subcat"):
-                nombre = sc["title"].split(":", 1)[1]
-                if nombre in cat_a_slug or SUBCAT_MALA.search(nombre):
-                    continue  # la de otra piedra se cuenta para esa otra piedra
-                niveles.append((nombre, 1))
-            for cat, prof in niveles:
-                for m in miembros(cat, "file"):
-                    pid = str(m["pageid"])
-                    titulos[pid] = m["title"]
-                    prev = encontrados[pid].get(p["slug"])
-                    encontrados[pid][p["slug"]] = prof if prev is None else min(prev, prof)
+            # a) Fotos marcadas en Commons como "representa: <esta piedra>".
+            if p.get("qid"):
+                for m in buscar_representa(p["qid"]):
+                    apuntar(str(m["pageid"]), m["title"], p["slug"], 0)
+            # b) La categoría de la piedra y sus subcategorías (hasta PROFUNDIDAD niveles).
+            cola, vistas_cat = [(p["categoria"], 0)], {p["categoria"]}
+            while cola and len(vistas_cat) <= MAX_CATEGORIAS:
+                cat, prof = cola.pop(0)
+                for m in miembros(cat, "file|subcat"):
+                    if m["ns"] == 14:
+                        nombre = m["title"].split(":", 1)[1]
+                        if (prof + 1 > PROFUNDIDAD or nombre in vistas_cat or nombre in cat_a_slug
+                                or SUBCAT_MALA.search(nombre)):
+                            continue  # la de otra piedra se cuenta para esa otra piedra
+                        vistas_cat.add(nombre)
+                        cola.append((nombre, prof + 1))
+                    elif m["ns"] == 6:
+                        apuntar(str(m["pageid"]), m["title"], p["slug"], prof)
+            revisiones[p["slug"]] = hoy
+            revisadas += 1
         except Exception as e:
             print(f"  aviso {p['slug']}: {e}")
+    print(f"Piedras revisadas hoy: {revisadas} de {len(piedras)}")
+    escribir_csv("revisiones.csv", [{"slug": k, "fecha": v} for k, v in sorted(revisiones.items())],
+                 ["slug", "fecha"])
 
     # 2) Cada foto debe pertenecer a una sola piedra.
     nuevas = defaultdict(list)  # slug -> [pageid]
@@ -171,7 +205,12 @@ def main():
             info = (pg.get("imageinfo") or [{}])[0]
             meta = info.get("extmetadata", {})
             motivo = None
-            if info.get("mime") not in MIME_OK:
+            otras = {cat_a_slug.get(c["title"].split(":", 1)[1]) for c in pg.get("categories", [])}
+            otras.discard(None)
+            otras.discard(slug_de[pid])
+            if otras:
+                motivo = "sale en varias piedras"
+            elif info.get("mime") not in MIME_OK:
                 motivo = f"formato {info.get('mime')}"
             elif min(info.get("width", 0), info.get("height", 0)) < 300:
                 motivo = "foto demasiado pequeña"
