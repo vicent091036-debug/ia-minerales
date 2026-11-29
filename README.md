@@ -1,2 +1,26 @@
-# ia-minerales
-IA pequeña que reconoce minerales en el móvil, entreada cada día con fotos de licencia libre
+# IA de minerales
+
+Modelo pequeño (TFLite, unos 6 MB) que reconoce piedras desde una foto, dentro del móvil y sin internet.
+Se entrena solo cada día en GitHub Actions, con fotos de licencia libre de Wikimedia Commons.
+
+## Qué hace cada día
+
+1. **Une piedras con Commons** (`scripts/mapear_piedras.py`): busca en Wikidata la categoría de Commons de cada piedra de `datos/catalogo.csv`. Resultado en `datos/piedras.csv`. Si una fila está mal, se corrige a mano y se pone `manual` en `estado`.
+2. **Busca fotos nuevas** (`scripts/recolectar.py`): solo acepta CC0, CC BY, CC BY-SA y dominio público, leyendo la licencia oficial de cada archivo. Sin licencia clara, sin autor o con restricciones, se descarta. Todo queda en `datos/fotos.csv` (autor, licencia y enlace) y `datos/descartadas.csv` (con el motivo).
+3. **Descarga** las fotos nuevas en tamaño pequeño (330 px) a la caché de Actions. Las fotos no se guardan en el repo.
+4. **Entrena** (`scripts/entrenar.py`) sobre MobileNetV3, mide aciertos con las fotos de prueba (el 20 % de cada piedra, que nunca se usan para entrenar) y exporta `minerales.tflite`.
+5. Si el modelo es igual o mejor que el anterior, o reconoce más piedras, se publica como *Release* con `etiquetas.txt`, `info.json` y `creditos.csv`.
+
+El informe del último día está en `datos/informe.md` y la evolución en `datos/historial.csv`.
+
+## Para la app
+
+- Entrada: foto RGB de 224 × 224, valores 0-255 en float32, sin normalizar.
+- Salida: probabilidad de cada piedra, en el orden de `etiquetas.txt` (son los `slug` del catálogo).
+- Mostrar las 5 más probables. Los créditos de las fotos (`creditos.csv`) deben ir en la app.
+
+## Ritmo y límites
+
+Los límites del día están arriba del archivo del workflow (`IA_MAX_DIA`, `IA_MAX_POR_PIEDRA`...).
+El robot se identifica ante Wikimedia con la dirección de este repositorio y hace una petición cada medio segundo.
+Commons tiene un número limitado de fotos por piedra: al principio entran cientos al día y después el ritmo baja.

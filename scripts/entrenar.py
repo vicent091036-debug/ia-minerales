@@ -1,0 +1,226 @@
+"""Paso 4: entrena el modelo, mide aciertos con las fotos de prueba y exporta el archivo TFLite.
+
+Cómo funciona, en sencillo:
+- Partimos de MobileNetV3 (un modelo pequeño que ya sabe "ver" imágenes en general).
+- Lo usamos para sacar una "huella" de cada foto y la guardamos en caché, así cada día
+  solo se calculan las huellas de las fotos nuevas.
+- Encima entrenamos una capa final que aprende a distinguir nuestras piedras.
+- Medimos con las fotos de prueba (nunca vistas al entrenar) cuántas acierta a la primera
+  y cuántas están entre las 5 propuestas.
+- Si el modelo nuevo es igual o mejor que el anterior (o reconoce más piedras), se marca
+  para publicarlo.
+"""
+import csv
+import datetime
+import hashlib
+import json
+import os
+import sys
+from collections import Counter, defaultdict
+
+import numpy as np
+from PIL import Image
+
+from comun import CACHE, DATOS, FOTOS_DIR, MODELO_DIR, leer_csv
+
+os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
+import tensorflow as tf  # noqa: E402
+import keras  # noqa: E402
+
+TAM = 224
+MIN_ENTRENO = int(os.environ.get("IA_MIN_ENTRENO", "15"))
+MIN_PRUEBA = int(os.environ.get("IA_MIN_PRUEBA", "3"))
+PESOS = os.environ.get("IA_PESOS", "imagenet")  # "none" solo para pruebas sin internet
+HUELLAS = os.path.join(CACHE, "huellas.npz")
+
+
+def cargar(ruta, voltear=False):
+    img = Image.open(ruta).convert("RGB")
+    w, h = img.size
+    s = TAM / min(w, h)
+    img = img.resize((max(TAM, round(w * s)), max(TAM, round(h * s))), Image.BILINEAR)
+    w, h = img.size
+    l, t = (w - TAM) // 2, (h - TAM) // 2
+    img = img.crop((l, t, l + TAM, t + TAM))
+    if voltear:
+        img = img.transpose(Image.FLIP_LEFT_RIGHT)
+    return np.asarray(img, dtype=np.float32)
+
+
+def base():
+    return keras.applications.MobileNetV3Large(
+        input_shape=(TAM, TAM, 3), include_top=False, pooling="avg",
+        weights=None if PESOS == "none" else PESOS, include_preprocessing=True)
+
+
+def huellas(modelo, fotos):
+    """Devuelve {pageid: (huella, huella_volteada)} usando la caché."""
+    guardadas = {}
+    if os.path.exists(HUELLAS):
+        z = np.load(HUELLAS)
+        guardadas = {i: (a, b) for i, a, b in zip(z["ids"], z["normal"], z["volteada"])}
+    faltan = [f for f in fotos if f["pageid"] not in guardadas]
+    print(f"Huellas en caché: {len(guardadas)}; por calcular: {len(faltan)}")
+    for i in range(0, len(faltan), 64):
+        lote = faltan[i:i + 64]
+        rutas = [os.path.join(FOTOS_DIR, f["pageid"] + ".jpg") for f in lote]
+        a = modelo.predict(np.stack([cargar(r) for r in rutas]), verbose=0)
+        b = modelo.predict(np.stack([cargar(r, True) for r in rutas]), verbose=0)
+        for f, x, y in zip(lote, a, b):
+            guardadas[f["pageid"]] = (x.astype(np.float16), y.astype(np.float16))
+    if faltan:
+        ids = np.array(list(guardadas.keys()))
+        np.savez(HUELLAS, ids=ids, normal=np.stack([guardadas[i][0] for i in ids]),
+                 volteada=np.stack([guardadas[i][1] for i in ids]))
+    return guardadas
+
+
+def es_validacion(titulo):
+    return int(hashlib.md5(titulo.encode()).hexdigest()[:6], 16) % 10 == 0
+
+
+def main():
+    hoy = datetime.date.today().isoformat()
+    os.makedirs(MODELO_DIR, exist_ok=True)
+    nombres = {p["slug"]: p["nombre"] for p in leer_csv("catalogo.csv")}
+    fotos = [f for f in leer_csv("fotos.csv")
+             if os.path.exists(os.path.join(FOTOS_DIR, f["pageid"] + ".jpg"))]
+    cuenta = defaultdict(Counter)
+    for f in fotos:
+        cuenta[f["slug"]][f["grupo"]] += 1
+    clases = sorted(s for s, c in cuenta.items()
+                    if c["entreno"] >= MIN_ENTRENO and c["prueba"] >= MIN_PRUEBA)
+    print(f"Piedras con fotos suficientes: {len(clases)}")
+    if len(clases) < 2:
+        print("Aún no hay fotos suficientes para entrenar. Mañana habrá más.")
+        return
+    idx = {s: i for i, s in enumerate(clases)}
+    fotos = [f for f in fotos if f["slug"] in idx]
+
+    extractor = base()
+    hs = huellas(extractor, fotos)
+
+    def juntar(sel, con_volteo):
+        X, y = [], []
+        for f in sel:
+            a, b = hs[f["pageid"]]
+            X.append(a); y.append(idx[f["slug"]])
+            if con_volteo:
+                X.append(b); y.append(idx[f["slug"]])
+        return np.array(X, dtype=np.float32), np.array(y)
+
+    entreno = [f for f in fotos if f["grupo"] == "entreno" and not es_validacion(f["titulo"])]
+    valid = [f for f in fotos if f["grupo"] == "entreno" and es_validacion(f["titulo"])]
+    prueba = [f for f in fotos if f["grupo"] == "prueba"]
+    Xe, ye = juntar(entreno, True)
+    Xv, yv = juntar(valid, False)
+    Xp, yp = juntar(prueba, False)
+
+    n = len(clases)
+    pesos = {i: len(ye) / (n * max(1, c)) for i, c in Counter(ye.tolist()).items()}
+    keras.utils.set_random_seed(7)
+    cabeza = keras.Sequential([
+        keras.Input((Xe.shape[1],)),
+        keras.layers.Dropout(0.3),
+        keras.layers.Dense(n, activation="softmax", kernel_regularizer=keras.regularizers.l2(1e-4)),
+    ])
+    cabeza.compile(optimizer=keras.optimizers.Adam(1e-3), loss="sparse_categorical_crossentropy",
+                   metrics=["accuracy"])
+    cabeza.fit(Xe, ye, validation_data=(Xv, yv) if len(yv) else None, epochs=80, batch_size=64,
+               class_weight=pesos, verbose=2,
+               callbacks=[keras.callbacks.EarlyStopping(
+                   monitor="val_loss" if len(yv) else "loss", patience=8, restore_best_weights=True)])
+
+    prob = cabeza.predict(Xp, verbose=0)
+    top5 = np.argsort(-prob, axis=1)[:, :5]
+    a1 = float(np.mean(top5[:, 0] == yp))
+    a5 = float(np.mean([yp[i] in top5[i] for i in range(len(yp))]))
+    print(f"Aciertos a la primera: {a1:.1%}; entre las 5 propuestas: {a5:.1%} ({len(yp)} fotos de prueba)")
+
+    # Modelo completo (foto -> piedra) y exportación a TFLite.
+    entrada = keras.Input((TAM, TAM, 3), name="foto")
+    completo = keras.Model(entrada, cabeza(extractor(entrada)))
+    guardado = os.path.join(CACHE, "savedmodel")
+    completo.export(guardado)
+    conv = tf.lite.TFLiteConverter.from_saved_model(guardado)
+    conv.optimizations = [tf.lite.Optimize.DEFAULT]
+    conv.target_spec.supported_types = [tf.float16]
+    tfl = conv.convert()
+    ruta_tfl = os.path.join(MODELO_DIR, "minerales.tflite")
+    with open(ruta_tfl, "wb") as f:
+        f.write(tfl)
+
+    # Comprobación: el archivo TFLite debe dar lo mismo que el modelo de Python.
+    it = tf.lite.Interpreter(model_path=ruta_tfl)
+    it.allocate_tensors()
+    ent, sal = it.get_input_details()[0], it.get_output_details()[0]
+    muestra = prueba[:200]
+    bien = 0
+    for f in muestra:
+        it.set_tensor(ent["index"], cargar(os.path.join(FOTOS_DIR, f["pageid"] + ".jpg"))[None])
+        it.invoke()
+        bien += int(np.argmax(it.get_tensor(sal["index"])[0]) == idx[f["slug"]])
+    a1_tfl = bien / max(1, len(muestra))
+    print(f"Comprobación TFLite: {a1_tfl:.1%} en {len(muestra)} fotos de prueba")
+
+    # Aciertos por piedra.
+    por = defaultdict(lambda: [0, 0])
+    for i, real in enumerate(yp):
+        por[real][1] += 1
+        por[real][0] += int(top5[i, 0] == real)
+
+    # ¿Mejor que el anterior?
+    ruta_res = os.path.join(DATOS, "resultados.json")
+    previo = json.load(open(ruta_res)) if os.path.exists(ruta_res) else {}
+    mejor = previo.get("mejor")
+    publicar = (mejor is None or n > mejor["piedras"] or a1 >= mejor["acierto_1"])
+    actual = {"fecha": hoy, "piedras": n, "fotos_entreno": len(entreno) + len(valid),
+              "fotos_prueba": len(prueba), "acierto_1": round(a1, 4), "acierto_5": round(a5, 4),
+              "acierto_1_tflite": round(a1_tfl, 4), "tamano_mb": round(len(tfl) / 1e6, 2)}
+    if publicar:
+        previo["mejor"] = actual
+    previo["ultimo"] = {**actual, "publicado": publicar}
+    json.dump(previo, open(ruta_res, "w"), indent=2, ensure_ascii=False)
+
+    hist = os.path.join(DATOS, "historial.csv")
+    nuevo = not os.path.exists(hist)
+    with open(hist, "a", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(actual) + ["publicado"])
+        if nuevo:
+            w.writeheader()
+        w.writerow({**actual, "publicado": "sí" if publicar else "no"})
+
+    with open(os.path.join(MODELO_DIR, "etiquetas.txt"), "w") as f:
+        f.write("\n".join(clases) + "\n")
+    info = {**actual, "entrada": "foto RGB 224x224, valores 0-255 (float32), sin normalizar",
+            "salida": "probabilidad de cada piedra, en el orden de etiquetas.txt",
+            "base": "MobileNetV3Large (ImageNet)",
+            "piedras_lista": [{"slug": s, "nombre": nombres.get(s, s)} for s in clases]}
+    json.dump(info, open(os.path.join(MODELO_DIR, "info.json"), "w"), indent=2, ensure_ascii=False)
+    with open(os.path.join(MODELO_DIR, "creditos.csv"), "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["archivo", "autor", "licencia", "url_licencia", "enlace"])
+        for ft in fotos:
+            w.writerow([ft["titulo"], ft["autor"], ft["licencia"], ft["url_licencia"], ft["url_pagina"]])
+    if publicar:
+        open(os.path.join(MODELO_DIR, "PUBLICAR"), "w").write(hoy)
+
+    with open(os.path.join(DATOS, "informe.md"), "w") as f:
+        f.write(f"# Informe del entrenamiento ({hoy})\n\n")
+        f.write(f"- Piedras que reconoce: **{n}**\n")
+        f.write(f"- Fotos para entrenar: {actual['fotos_entreno']} · fotos de prueba: {len(prueba)}\n")
+        f.write(f"- Acierta a la primera: **{a1:.0%}** · está entre las 5 propuestas: **{a5:.0%}**\n")
+        f.write(f"- Tamaño del modelo: {actual['tamano_mb']} MB · ")
+        f.write("modelo publicado hoy\n\n" if publicar else "no mejora al anterior, no se publica\n\n")
+        f.write("| Piedra | Fotos entreno | Fotos prueba | Aciertos en prueba |\n|---|---|---|---|\n")
+        for s in sorted(clases, key=lambda s: -cuenta[s]["entreno"]):
+            b, t = por[idx[s]]
+            f.write(f"| {nombres.get(s, s)} | {cuenta[s]['entreno']} | {cuenta[s]['prueba']} | "
+                    f"{b} de {t} ({b / max(1, t):.0%}) |\n")
+    with open(os.environ.get("GITHUB_STEP_SUMMARY", os.devnull), "a") as f:
+        f.write(f"- Piedras: **{n}** · acierto a la primera **{a1:.0%}** · top 5 **{a5:.0%}** · "
+                f"{'publicado' if publicar else 'no publicado'}\n")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

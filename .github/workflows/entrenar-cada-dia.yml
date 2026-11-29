@@ -1,0 +1,101 @@
+# Entrena cada día la IA de minerales con fotos libres de Wikimedia Commons.
+# Todo pasa en la nube de GitHub; nada se ejecuta en tu ordenador.
+name: IA minerales - entrenamiento diario
+
+on:
+  schedule:
+    - cron: "17 3 * * *"   # cada día a las 03:17 UTC (04:17 en España en invierno)
+  workflow_dispatch:        # botón "Run workflow" para lanzarlo a mano
+  push:                     # prueba en la rama de trabajo
+    branches: [claude/project-thread-c1ug9g]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ia-minerales
+  cancel-in-progress: false
+
+env:
+  IA_DIR: "."
+  IA_CACHE: ${{ github.workspace }}/ia-cache
+  # Límites del día. Repo público: los minutos de GitHub Actions son gratis.
+  IA_MAX_DIA: "1000"
+  IA_MAX_POR_PIEDRA: "40"
+  IA_MAPEAR_POR_DIA: "700"
+  IA_MAX_MINUTOS_RECOLECTAR: "45"
+  IA_MAX_MINUTOS_DESCARGAR: "40"
+
+jobs:
+  entrenar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: ${{ env.IA_DIR }}/requirements.txt
+
+      - name: Recuperar fotos y huellas guardadas
+        uses: actions/cache/restore@v4
+        with:
+          path: ia-cache
+          key: ia-cache-${{ github.run_id }}
+          restore-keys: ia-cache-
+
+      - name: Instalar
+        run: pip install -r $IA_DIR/requirements.txt
+
+      - name: 1. Unir piedras con Wikimedia Commons
+        working-directory: ${{ env.IA_DIR }}
+        run: python scripts/mapear_piedras.py "$IA_MAPEAR_POR_DIA"
+
+      - name: 2. Buscar fotos nuevas con licencia libre
+        working-directory: ${{ env.IA_DIR }}
+        run: python scripts/recolectar.py
+
+      - name: 3. Descargar fotos nuevas
+        working-directory: ${{ env.IA_DIR }}
+        run: python scripts/descargar.py
+
+      - name: 4. Entrenar y medir aciertos
+        working-directory: ${{ env.IA_DIR }}
+        run: python scripts/entrenar.py
+
+      - name: Guardar fotos y huellas para mañana
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ia-cache
+          key: ia-cache-${{ github.run_id }}
+
+      - name: Guardar la lista de fotos, créditos e informe en el repo
+        if: always()
+        run: |
+          git config user.name "ia-minerales-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add $IA_DIR/datos
+          if git diff --cached --quiet; then echo "Sin cambios"; exit 0; fi
+          git commit -m "IA minerales: entrenamiento del $(date -u +%F)"
+          for i in 1 2 3; do git pull --rebase -q origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && break; sleep 5; done
+
+      - name: Subir el modelo como archivo descargable
+        if: success() && hashFiles('modelo/minerales.tflite') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: modelo-minerales
+          path: ${{ env.IA_DIR }}/modelo/
+          retention-days: 30
+
+      - name: Publicar el modelo si ha mejorado
+        if: success() && hashFiles('modelo/PUBLICAR') != '' && github.ref_name == github.event.repository.default_branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          etiqueta="modelo-$(date -u +%Y%m%d-%H%M)"
+          gh release create "$etiqueta" $IA_DIR/modelo/minerales.tflite $IA_DIR/modelo/etiquetas.txt \
+            $IA_DIR/modelo/info.json $IA_DIR/modelo/creditos.csv \
+            --title "Modelo de minerales $(date -u +%F)" --notes-file $IA_DIR/datos/informe.md
