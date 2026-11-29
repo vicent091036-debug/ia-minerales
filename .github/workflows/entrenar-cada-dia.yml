@@ -59,6 +59,12 @@ jobs:
         working-directory: ${{ env.IA_DIR }}
         run: python scripts/recolectar.py
 
+      - name: 2b. Fotos del Smithsonian (CC0, si hay clave)
+        working-directory: ${{ env.IA_DIR }}
+        env:
+          SMITHSONIAN_API_KEY: ${{ secrets.SMITHSONIAN_API_KEY }}
+        run: python scripts/recolectar_smithsonian.py
+
       - name: 3. Descargar fotos nuevas
         working-directory: ${{ env.IA_DIR }}
         run: python scripts/descargar.py
