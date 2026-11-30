@@ -75,6 +75,7 @@ jobs:
 
       - name: 0. Traer piedras nuevas del catálogo de la app
         if: steps.toca.outputs.si == '1'
+        continue-on-error: true   # si una fuente falla, se entrena igual con lo que hay
         working-directory: ${{ env.IA_DIR }}
         env:
           CATALOGO_TOKEN: ${{ secrets.CATALOGO_TOKEN }}
@@ -82,16 +83,19 @@ jobs:
 
       - name: 1. Unir piedras con Wikimedia Commons
         if: steps.toca.outputs.si == '1'
+        continue-on-error: true   # si una fuente falla, se entrena igual con lo que hay
         working-directory: ${{ env.IA_DIR }}
         run: python scripts/mapear_piedras.py "$IA_MAPEAR_POR_DIA"
 
       - name: 2. Buscar fotos nuevas con licencia libre
         if: steps.toca.outputs.si == '1'
+        continue-on-error: true   # si una fuente falla, se entrena igual con lo que hay
         working-directory: ${{ env.IA_DIR }}
         run: python scripts/recolectar.py
 
       - name: 2b. Fotos del Smithsonian (CC0, si hay clave)
         if: steps.toca.outputs.si == '1'
+        continue-on-error: true   # si una fuente falla, se entrena igual con lo que hay
         working-directory: ${{ env.IA_DIR }}
         env:
           SMITHSONIAN_API_KEY: ${{ secrets.SMITHSONIAN_API_KEY }}
