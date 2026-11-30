@@ -70,7 +70,8 @@ def pedir(url, intentos=6, binario=False):
 def api(base, **params):
     params.setdefault("format", "json")
     params.setdefault("formatversion", "2")
-    params.setdefault("maxlag", "5")
+    # Wikidata suele ir con más retraso que Commons; con 5 s se rechazaban las peticiones.
+    params.setdefault("maxlag", "30" if "wikidata" in base else "5")
     return pedir(base + "?" + urllib.parse.urlencode(params))
 
 

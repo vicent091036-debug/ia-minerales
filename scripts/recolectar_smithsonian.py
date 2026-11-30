@@ -32,8 +32,12 @@ def nombres_en(piedras):
     faltan = [p for p in piedras if p["slug"] not in hechos and p.get("qid")]
     for i in range(0, len(faltan), 50):
         lote = faltan[i:i + 50]
-        r = api(WIKIDATA_API, action="wbgetentities", ids="|".join(p["qid"] for p in lote),
-                props="labels", languages="en")
+        try:
+            r = api(WIKIDATA_API, action="wbgetentities", ids="|".join(p["qid"] for p in lote),
+                    props="labels", languages="en")
+        except Exception as e:  # un lote que falla se intenta mañana
+            print(f"  aviso nombres en inglés: {e}")
+            continue
         for p in lote:
             hechos[p["slug"]] = r.get("entities", {}).get(p["qid"], {}).get("labels", {}) \
                 .get("en", {}).get("value", "")
