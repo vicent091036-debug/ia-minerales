@@ -1,0 +1,23 @@
+{
+  "mejor": {
+    "fecha": "2026-11-30",
+    "piedras": 237,
+    "fotos_entreno": 7968,
+    "fotos_prueba": 1948,
+    "acierto_1": 0.365,
+    "acierto_5": 0.5868,
+    "acierto_1_tflite": 0.31,
+    "tamano_mb": 6.49
+  },
+  "ultimo": {
+    "fecha": "2026-11-30",
+    "piedras": 237,
+    "fotos_entreno": 7968,
+    "fotos_prueba": 1948,
+    "acierto_1": 0.365,
+    "acierto_5": 0.5868,
+    "acierto_1_tflite": 0.31,
+    "tamano_mb": 6.49,
+    "publicado": true
+  }
+}
