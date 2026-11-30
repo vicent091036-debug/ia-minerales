@@ -4,7 +4,11 @@ name: IA minerales - entrenamiento diario
 
 on:
   schedule:
-    - cron: "17 3 * * *"   # cada día a las 03:17 UTC (04:17 en España en invierno)
+    # Cada día a las 3 de la madrugada, hora de España. GitHub solo entiende la hora UTC,
+    # así que hay dos avisos (01:00 y 02:00 UTC) y el paso "¿Toca hoy?" deja pasar solo
+    # el que cae a las 3 en España según sea horario de verano o de invierno.
+    - cron: "0 1 * * *"
+    - cron: "0 2 * * *"
   workflow_dispatch:        # botón "Run workflow" para lanzarlo a mano
   push:                     # prueba en la rama de trabajo
     branches: [claude/project-thread-c1ug9g]
@@ -20,28 +24,47 @@ env:
   IA_DIR: "."
   IA_CACHE: ${{ github.workspace }}/ia-cache
   # Límites del día. Repo público: los minutos de GitHub Actions son gratis.
-  IA_MAX_DIA: "1000"
-  IA_MAX_POR_PIEDRA: "40"
+  # Búsqueda a fondo: hasta unas 5 horas por noche.
+  IA_MAX_DIA: "5000"
+  IA_MAX_POR_PIEDRA: "100"
   IA_MAPEAR_POR_DIA: "700"
-  IA_MAX_MINUTOS_RECOLECTAR: "45"
-  IA_MAX_MINUTOS_DESCARGAR: "40"
+  IA_MAX_MINUTOS_RECOLECTAR: "120"
+  IA_MAX_MINUTOS_DESCARGAR: "90"
+  IA_MAX_DIA_SI: "5000"
+  IA_MAX_POR_PIEDRA_SI: "150"
+  IA_MAX_MINUTOS_SI: "45"
 
 jobs:
   entrenar:
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 340
     steps:
+      - name: ¿Toca hoy?
+        id: toca
+        run: |
+          desfase=$(TZ=Europe/Madrid date +%z)
+          if [ "${{ github.event_name }}" != "schedule" ] \
+             || { [ "${{ github.event.schedule }}" = "0 2 * * *" ] && [ "$desfase" = "+0100" ]; } \
+             || { [ "${{ github.event.schedule }}" = "0 1 * * *" ] && [ "$desfase" = "+0200" ]; }; then
+            echo "si=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "Hoy no es la hora buena en España; se salta este aviso."
+          fi
+
       - uses: actions/checkout@v4
+        if: steps.toca.outputs.si == '1'
         with:
           ref: ${{ github.ref_name }}  # lo último de la rama, con los datos del día anterior
 
       - uses: actions/setup-python@v5
+        if: steps.toca.outputs.si == '1'
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: ${{ env.IA_DIR }}/requirements.txt
 
       - name: Recuperar fotos y huellas guardadas
+        if: steps.toca.outputs.si == '1'
         uses: actions/cache/restore@v4
         with:
           path: ia-cache
@@ -49,44 +72,58 @@ jobs:
           restore-keys: ia-cache-
 
       - name: Instalar
+        if: steps.toca.outputs.si == '1'
         run: pip install -r $IA_DIR/requirements.txt
 
+      - name: 0. Traer piedras nuevas del catálogo de la app
+        if: steps.toca.outputs.si == '1'
+        working-directory: ${{ env.IA_DIR }}
+        env:
+          CATALOGO_TOKEN: ${{ secrets.CATALOGO_TOKEN }}
+        run: python scripts/actualizar_catalogo.py
+
       - name: 1. Unir piedras con Wikimedia Commons
+        if: steps.toca.outputs.si == '1'
         working-directory: ${{ env.IA_DIR }}
         run: python scripts/mapear_piedras.py "$IA_MAPEAR_POR_DIA"
 
       - name: 2. Buscar fotos nuevas con licencia libre
+        if: steps.toca.outputs.si == '1'
         working-directory: ${{ env.IA_DIR }}
         run: python scripts/recolectar.py
 
       - name: 2b. Fotos del Smithsonian (CC0, si hay clave)
+        if: steps.toca.outputs.si == '1'
         working-directory: ${{ env.IA_DIR }}
         env:
           SMITHSONIAN_API_KEY: ${{ secrets.SMITHSONIAN_API_KEY }}
         run: python scripts/recolectar_smithsonian.py
 
       - name: Prueba temporal del museo de Londres
+        if: steps.toca.outputs.si == '1'
         working-directory: ${{ env.IA_DIR }}
         continue-on-error: true
         run: timeout 120 python scripts/explorar_nhm.py
 
       - name: 3. Descargar fotos nuevas
+        if: steps.toca.outputs.si == '1'
         working-directory: ${{ env.IA_DIR }}
         run: python scripts/descargar.py
 
       - name: 4. Entrenar y medir aciertos
+        if: steps.toca.outputs.si == '1'
         working-directory: ${{ env.IA_DIR }}
         run: python scripts/entrenar.py
 
       - name: Guardar fotos y huellas para mañana
-        if: always()
+        if: steps.toca.outputs.si == '1' && (always())
         uses: actions/cache/save@v4
         with:
           path: ia-cache
           key: ia-cache-${{ github.run_id }}
 
       - name: Guardar la lista de fotos, créditos e informe en el repo
-        if: always()
+        if: steps.toca.outputs.si == '1' && (always())
         run: |
           git config user.name "ia-minerales-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -96,7 +133,7 @@ jobs:
           for i in 1 2 3; do git pull --rebase -q origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && break; sleep 5; done
 
       - name: Subir el modelo como archivo descargable
-        if: success() && hashFiles('modelo/minerales.tflite') != ''
+        if: steps.toca.outputs.si == '1' && (success() && hashFiles('modelo/minerales.tflite') != '')
         uses: actions/upload-artifact@v4
         with:
           name: modelo-minerales
@@ -104,7 +141,7 @@ jobs:
           retention-days: 30
 
       - name: Publicar el modelo si ha mejorado
-        if: success() && hashFiles('modelo/PUBLICAR') != '' && github.ref_name == github.event.repository.default_branch
+        if: steps.toca.outputs.si == '1' && (success() && hashFiles('modelo/PUBLICAR') != '' && github.ref_name == github.event.repository.default_branch)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
