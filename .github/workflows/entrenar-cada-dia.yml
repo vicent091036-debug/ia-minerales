@@ -10,8 +10,6 @@ on:
     - cron: "0 1 * * *"
     - cron: "0 2 * * *"
   workflow_dispatch:        # botón "Run workflow" para lanzarlo a mano
-  push:                     # prueba en la rama de trabajo
-    branches: [claude/project-thread-c1ug9g]
 
 permissions:
   contents: write
