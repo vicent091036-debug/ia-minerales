@@ -65,6 +65,11 @@ jobs:
           SMITHSONIAN_API_KEY: ${{ secrets.SMITHSONIAN_API_KEY }}
         run: python scripts/recolectar_smithsonian.py
 
+      - name: Prueba temporal del museo de Londres
+        working-directory: ${{ env.IA_DIR }}
+        continue-on-error: true
+        run: timeout 120 python scripts/explorar_nhm.py
+
       - name: 3. Descargar fotos nuevas
         working-directory: ${{ env.IA_DIR }}
         run: python scripts/descargar.py
