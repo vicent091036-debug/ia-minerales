@@ -32,6 +32,11 @@ MIN_ENTRENO = int(os.environ.get("IA_MIN_ENTRENO", "15"))
 MIN_PRUEBA = int(os.environ.get("IA_MIN_PRUEBA", "3"))
 PESOS = os.environ.get("IA_PESOS", "imagenet")  # "none" solo para pruebas sin internet
 HUELLAS = os.path.join(CACHE, "huellas.npz")
+# Ajuste fino: además de la última capa, se reentrena la parte alta del modelo base con las
+# fotos (girándolas, recortándolas y cambiando la luz). Se guarda y sigue cada noche.
+AJUSTE_MINUTOS = float(os.environ.get("IA_MAX_MINUTOS_AJUSTE", "100"))
+AJUSTE_MODELO = os.path.join(CACHE, "ajuste_fino.keras")
+AJUSTE_CLASES = os.path.join(CACHE, "ajuste_fino_clases.txt")
 
 
 def cargar(ruta, voltear=False):
@@ -73,6 +78,86 @@ def huellas(modelo, fotos):
         np.savez(HUELLAS, ids=ids, normal=np.stack([guardadas[i][0] for i in ids]),
                  volteada=np.stack([guardadas[i][1] for i in ids]))
     return guardadas
+
+
+def _escalar(img, lado):
+    h, w = tf.shape(img)[0], tf.shape(img)[1]
+    esc = lado / tf.cast(tf.minimum(h, w), tf.float32)
+    nh = tf.maximum(lado, tf.cast(tf.round(tf.cast(h, tf.float32) * esc), tf.int32))
+    nw = tf.maximum(lado, tf.cast(tf.round(tf.cast(w, tf.float32) * esc), tf.int32))
+    return tf.image.resize(img, (nh, nw))
+
+
+def conjunto(sel, idx, aumentar):
+    rutas = [os.path.join(FOTOS_DIR, f["pageid"] + ".jpg") for f in sel]
+    ys = [idx[f["slug"]] for f in sel]
+    ds = tf.data.Dataset.from_tensor_slices((rutas, ys))
+    if aumentar:
+        ds = ds.shuffle(len(rutas), seed=7, reshuffle_each_iteration=True)
+
+    def leer(ruta, y):
+        img = tf.cast(tf.io.decode_jpeg(tf.io.read_file(ruta), channels=3), tf.float32)
+        if aumentar:
+            img = tf.image.random_crop(_escalar(img, 256), (TAM, TAM, 3))
+            img = tf.image.random_flip_left_right(img)
+            img = tf.image.random_brightness(img, 25.0)
+            img = tf.image.random_contrast(img, 0.8, 1.2)
+            img = tf.clip_by_value(img, 0.0, 255.0)
+        else:
+            img = tf.image.resize_with_crop_or_pad(_escalar(img, TAM), TAM, TAM)
+        return img, y
+
+    return ds.map(leer, num_parallel_calls=tf.data.AUTOTUNE).batch(32).prefetch(tf.data.AUTOTUNE)
+
+
+class LimiteTiempo(keras.callbacks.Callback):
+    def __init__(self, minutos):
+        super().__init__()
+        self.fin = __import__("time").time() + minutos * 60
+
+    def on_train_batch_end(self, batch, logs=None):
+        if __import__("time").time() > self.fin:
+            self.model.stop_training = True
+
+
+def ajuste_fino(cabeza, clases, idx, entreno, valid, prueba, pesos):
+    """Devuelve (modelo, acierto_1, acierto_5, top5) o None."""
+    modelo = None
+    if os.path.exists(AJUSTE_MODELO) and os.path.exists(AJUSTE_CLASES) \
+            and open(AJUSTE_CLASES).read().split() == clases:
+        try:
+            modelo = keras.models.load_model(AJUSTE_MODELO)
+            print("Ajuste fino: se continúa desde el de la noche anterior.")
+        except Exception as e:
+            print(f"  aviso: no se pudo cargar el ajuste anterior ({e}); se empieza de nuevo.")
+    if modelo is None:
+        cab = keras.models.clone_model(cabeza)
+        cab.set_weights(cabeza.get_weights())
+        entrada = keras.Input((TAM, TAM, 3), name="foto")
+        modelo = keras.Model(entrada, cab(base()(entrada)))
+        print("Ajuste fino: se empieza desde el modelo base (piedras nuevas o primera vez).")
+    fondo = next(l for l in modelo.layers if isinstance(l, keras.Model) and len(l.layers) > 50)
+    fondo.trainable = True
+    corte = int(len(fondo.layers) * 0.6)
+    for i, capa in enumerate(fondo.layers):
+        capa.trainable = i >= corte and not isinstance(capa, keras.layers.BatchNormalization)
+    modelo.compile(optimizer=keras.optimizers.Adam(1e-4), loss="sparse_categorical_crossentropy",
+                   metrics=["accuracy"])
+    modelo.fit(conjunto(entreno, idx, True),
+               validation_data=conjunto(valid, idx, False) if valid else None,
+               epochs=30, class_weight=pesos, verbose=2,
+               callbacks=[LimiteTiempo(AJUSTE_MINUTOS),
+                          keras.callbacks.EarlyStopping(monitor="val_loss" if valid else "loss",
+                                                        patience=2, restore_best_weights=True)])
+    modelo.save(AJUSTE_MODELO)
+    open(AJUSTE_CLASES, "w").write("\n".join(clases))
+    yp = np.array([idx[f["slug"]] for f in prueba])
+    prob = modelo.predict(conjunto(prueba, idx, False), verbose=0)
+    top5 = np.argsort(-prob, axis=1)[:, :5]
+    a1 = float(np.mean(top5[:, 0] == yp))
+    a5 = float(np.mean([yp[i] in top5[i] for i in range(len(yp))]))
+    print(f"Con ajuste fino: a la primera {a1:.1%}; entre las 5: {a5:.1%}")
+    return modelo, a1, a5, top5
 
 
 def es_validacion(titulo):
@@ -137,9 +222,21 @@ def main():
     a5 = float(np.mean([yp[i] in top5[i] for i in range(len(yp))]))
     print(f"Aciertos a la primera: {a1:.1%}; entre las 5 propuestas: {a5:.1%} ({len(yp)} fotos de prueba)")
 
-    # Modelo completo (foto -> piedra) y exportación a TFLite.
-    entrada = keras.Input((TAM, TAM, 3), name="foto")
-    completo = keras.Model(entrada, cabeza(extractor(entrada)))
+    completo, ajustado = None, False
+    if AJUSTE_MINUTOS > 0:
+        try:
+            r = ajuste_fino(cabeza, clases, idx, entreno, valid, prueba, pesos)
+            if r and r[1] >= a1:
+                completo, a1, a5, top5 = r
+                ajustado = True
+                print("Se usa el modelo con ajuste fino.")
+        except Exception as e:
+            print(f"  aviso: el ajuste fino falló ({e}); se usa el modelo sencillo.")
+    if completo is None:
+        entrada = keras.Input((TAM, TAM, 3), name="foto")
+        completo = keras.Model(entrada, cabeza(extractor(entrada)))
+
+    # Exportación a TFLite.
     guardado = os.path.join(CACHE, "savedmodel")
     completo.export(guardado)
     conv = tf.lite.TFLiteConverter.from_saved_model(guardado)
@@ -150,18 +247,23 @@ def main():
     with open(ruta_tfl, "wb") as f:
         f.write(tfl)
 
-    # Comprobación: el archivo TFLite debe dar lo mismo que el modelo de Python.
+    # Comprobación: el archivo TFLite debe acertar igual que el modelo de Python
+    # (muestra al azar de 300 fotos de prueba, las mismas para los dos).
     it = tf.lite.Interpreter(model_path=ruta_tfl)
     it.allocate_tensors()
     ent, sal = it.get_input_details()[0], it.get_output_details()[0]
-    muestra = prueba[:200]
-    bien = 0
-    for f in muestra:
+    pos = np.random.default_rng(7).permutation(len(prueba))[:300]
+    bien = igual = 0
+    for k in pos:
+        f = prueba[k]
         it.set_tensor(ent["index"], cargar(os.path.join(FOTOS_DIR, f["pageid"] + ".jpg"))[None])
         it.invoke()
-        bien += int(np.argmax(it.get_tensor(sal["index"])[0]) == idx[f["slug"]])
-    a1_tfl = bien / max(1, len(muestra))
-    print(f"Comprobación TFLite: {a1_tfl:.1%} en {len(muestra)} fotos de prueba")
+        p = int(np.argmax(it.get_tensor(sal["index"])[0]))
+        bien += int(p == idx[f["slug"]])
+        igual += int(p == int(top5[k, 0]))
+    a1_tfl = bien / max(1, len(pos))
+    print(f"Comprobación TFLite: {a1_tfl:.1%} de aciertos en {len(pos)} fotos; "
+          f"coincide con Python en {igual / max(1, len(pos)):.0%}")
 
     # Aciertos por piedra.
     por = defaultdict(lambda: [0, 0])
@@ -176,19 +278,20 @@ def main():
     publicar = (mejor is None or n > mejor["piedras"] or a1 >= mejor["acierto_1"])
     actual = {"fecha": hoy, "piedras": n, "fotos_entreno": len(entreno) + len(valid),
               "fotos_prueba": len(prueba), "acierto_1": round(a1, 4), "acierto_5": round(a5, 4),
-              "acierto_1_tflite": round(a1_tfl, 4), "tamano_mb": round(len(tfl) / 1e6, 2)}
+              "acierto_1_tflite": round(a1_tfl, 4), "ajuste_fino": ajustado, "tamano_mb": round(len(tfl) / 1e6, 2)}
     if publicar:
         previo["mejor"] = actual
     previo["ultimo"] = {**actual, "publicado": publicar}
     json.dump(previo, open(ruta_res, "w"), indent=2, ensure_ascii=False)
 
     hist = os.path.join(DATOS, "historial.csv")
-    nuevo = not os.path.exists(hist)
-    with open(hist, "a", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=list(actual) + ["publicado"])
-        if nuevo:
-            w.writeheader()
-        w.writerow({**actual, "publicado": "sí" if publicar else "no"})
+    filas = list(csv.DictReader(open(hist, newline=""))) if os.path.exists(hist) else []
+    filas.append({**actual, "ajuste_fino": "sí" if ajustado else "no",
+                  "publicado": "sí" if publicar else "no"})
+    with open(hist, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(actual) + ["publicado"], restval="")
+        w.writeheader()
+        w.writerows(filas)
 
     with open(os.path.join(MODELO_DIR, "etiquetas.txt"), "w") as f:
         f.write("\n".join(clases) + "\n")

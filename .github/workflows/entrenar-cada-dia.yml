@@ -31,6 +31,7 @@ env:
   IA_MAX_DIA_SI: "5000"
   IA_MAX_POR_PIEDRA_SI: "150"
   IA_MAX_MINUTOS_SI: "45"
+  IA_MAX_MINUTOS_AJUSTE: "100"   # ajuste fino del modelo base, sigue cada noche
 
 jobs:
   entrenar:
@@ -100,12 +101,6 @@ jobs:
         env:
           SMITHSONIAN_API_KEY: ${{ secrets.SMITHSONIAN_API_KEY }}
         run: python scripts/recolectar_smithsonian.py
-
-      - name: Prueba temporal del museo de Londres
-        if: steps.toca.outputs.si == '1'
-        working-directory: ${{ env.IA_DIR }}
-        continue-on-error: true
-        run: timeout 120 python scripts/explorar_nhm.py
 
       - name: 3. Descargar fotos nuevas
         if: steps.toca.outputs.si == '1'
