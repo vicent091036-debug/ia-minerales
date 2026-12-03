@@ -1,3 +1,14 @@
 cache/
 modelo/
 __pycache__/
+
+# Claves y secretos (nunca al repo)
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.pem
+*.p12
+key.properties
+local.properties
