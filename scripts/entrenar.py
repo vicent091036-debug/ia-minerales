@@ -271,6 +271,12 @@ def main():
         por[real][1] += 1
         por[real][0] += int(top5[i, 0] == real)
 
+    # Con qué piedras se confunde cada una (para decidir qué agrupar o subdividir).
+    conf = defaultdict(Counter)
+    for i, real in enumerate(yp):
+        if int(top5[i, 0]) != real:
+            conf[real][int(top5[i, 0])] += 1
+
     # ¿Mejor que el anterior?
     ruta_res = os.path.join(DATOS, "resultados.json")
     previo = json.load(open(ruta_res)) if os.path.exists(ruta_res) else {}
@@ -320,6 +326,12 @@ def main():
             b, t = por[idx[s]]
             f.write(f"| {nombres.get(s, s)} | {cuenta[s]['entreno']} | {cuenta[s]['prueba']} | "
                     f"{b} de {t} ({b / max(1, t):.0%}) |\n")
+    with open(os.path.join(DATOS, "confusiones.md"), "w") as f:
+        f.write(f"# Confusiones más frecuentes ({hoy})\n\nPiedra real → con qué la confunde (veces)\n\n")
+        peores = sorted(conf, key=lambda r: -sum(conf[r].values()))[:60]
+        for r in peores:
+            otros = ", ".join(f"{nombres.get(clases[k], clases[k])} ({v})" for k, v in conf[r].most_common(4))
+            f.write(f"- **{nombres.get(clases[r], clases[r])}** ({por[r][0]} de {por[r][1]}): {otros}\n")
     with open(os.environ.get("GITHUB_STEP_SUMMARY", os.devnull), "a") as f:
         f.write(f"- Piedras: **{n}** · acierto a la primera **{a1:.0%}** · top 5 **{a5:.0%}** · "
                 f"{'publicado' if publicar else 'no publicado'}\n")
