@@ -102,6 +102,12 @@ jobs:
           SMITHSONIAN_API_KEY: ${{ secrets.SMITHSONIAN_API_KEY }}
         run: python scripts/recolectar_smithsonian.py
 
+      - name: 2c. Fotos de variedades (búsqueda por texto)
+        if: steps.toca.outputs.si == '1'
+        continue-on-error: true
+        working-directory: ${{ env.IA_DIR }}
+        run: python scripts/recolectar_texto.py
+
       - name: 3. Descargar fotos nuevas
         if: steps.toca.outputs.si == '1'
         working-directory: ${{ env.IA_DIR }}
