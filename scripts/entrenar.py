@@ -27,16 +27,20 @@ os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 import tensorflow as tf  # noqa: E402
 import keras  # noqa: E402
 
-TAM = 224
+# Modelo base y tamaño de foto. Por defecto MobileNetV3 a 224 (el que está publicado). Para
+# pruebas con un modelo más grande: IA_BASE=efficientnetv2s IA_TAM=288 (o convnexttiny).
+BASE = os.environ.get("IA_BASE", "mobilenet")
+TAM = int(os.environ.get("IA_TAM", "224"))
+_ETIQ = "" if (BASE, TAM) == ("mobilenet", 224) else f"_{BASE}_{TAM}"
 MIN_ENTRENO = int(os.environ.get("IA_MIN_ENTRENO", "15"))
 MIN_PRUEBA = int(os.environ.get("IA_MIN_PRUEBA", "3"))
 PESOS = os.environ.get("IA_PESOS", "imagenet")  # "none" solo para pruebas sin internet
-HUELLAS = os.path.join(CACHE, "huellas.npz")
+HUELLAS = os.path.join(CACHE, f"huellas{_ETIQ}.npz")
 # Ajuste fino: además de la última capa, se reentrena la parte alta del modelo base con las
 # fotos (girándolas, recortándolas y cambiando la luz). Se guarda y sigue cada noche.
 AJUSTE_MINUTOS = float(os.environ.get("IA_MAX_MINUTOS_AJUSTE", "100"))
-AJUSTE_MODELO = os.path.join(CACHE, "ajuste_fino.keras")
-AJUSTE_CLASES = os.path.join(CACHE, "ajuste_fino_clases.txt")
+AJUSTE_MODELO = os.path.join(CACHE, f"ajuste_fino{_ETIQ}.keras")
+AJUSTE_CLASES = os.path.join(CACHE, f"ajuste_fino_clases{_ETIQ}.txt")
 
 
 def cargar(ruta, voltear=False):
@@ -53,9 +57,11 @@ def cargar(ruta, voltear=False):
 
 
 def base():
-    return keras.applications.MobileNetV3Large(
-        input_shape=(TAM, TAM, 3), include_top=False, pooling="avg",
-        weights=None if PESOS == "none" else PESOS, include_preprocessing=True)
+    clase = {"mobilenet": keras.applications.MobileNetV3Large,
+             "efficientnetv2s": keras.applications.EfficientNetV2S,
+             "convnexttiny": keras.applications.ConvNeXtTiny}[BASE]
+    return clase(input_shape=(TAM, TAM, 3), include_top=False, pooling="avg",
+                 weights=None if PESOS == "none" else PESOS, include_preprocessing=True)
 
 
 def huellas(modelo, fotos):
@@ -98,7 +104,7 @@ def conjunto(sel, idx, aumentar):
     def leer(ruta, y):
         img = tf.cast(tf.io.decode_jpeg(tf.io.read_file(ruta), channels=3), tf.float32)
         if aumentar:
-            img = tf.image.random_crop(_escalar(img, 256), (TAM, TAM, 3))
+            img = tf.image.random_crop(_escalar(img, round(TAM * 8 / 7)), (TAM, TAM, 3))
             img = tf.image.random_flip_left_right(img)
             img = tf.image.random_brightness(img, 25.0)
             img = tf.image.random_contrast(img, 0.8, 1.2)
@@ -301,9 +307,9 @@ def main():
 
     with open(os.path.join(MODELO_DIR, "etiquetas.txt"), "w") as f:
         f.write("\n".join(clases) + "\n")
-    info = {**actual, "entrada": "foto RGB 224x224, valores 0-255 (float32), sin normalizar",
+    info = {**actual, "entrada": f"foto RGB {TAM}x{TAM}, valores 0-255 (float32), sin normalizar",
             "salida": "probabilidad de cada piedra, en el orden de etiquetas.txt",
-            "base": "MobileNetV3Large (ImageNet)",
+            "base": f"{BASE} (ImageNet)",
             "piedras_lista": [{"slug": s, "nombre": nombres.get(s, s)} for s in clases]}
     json.dump(info, open(os.path.join(MODELO_DIR, "info.json"), "w"), indent=2, ensure_ascii=False)
     with open(os.path.join(MODELO_DIR, "creditos.csv"), "w", newline="") as f:

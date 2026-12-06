@@ -1,0 +1,73 @@
+# Prueba aparte con un modelo base más grande. NO toca el modelo publicado ni los datos de main:
+# solo entrena y deja el resultado en el resumen de la ejecución y como archivo descargable.
+name: IA minerales - prueba de modelo grande
+
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: "Modelo base: efficientnetv2s o convnexttiny"
+        default: "efficientnetv2s"
+      tam:
+        description: "Tamaño de foto (máximo 320)"
+        default: "288"
+      minutos_ajuste:
+        description: "Minutos de ajuste fino"
+        default: "150"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ia-minerales-prueba
+  cancel-in-progress: false
+
+jobs:
+  prueba:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      IA_DIR: "."
+      IA_CACHE: ${{ github.workspace }}/ia-cache
+      IA_BASE: ${{ inputs.base }}
+      IA_TAM: ${{ inputs.tam }}
+      IA_MAX_MINUTOS_AJUSTE: ${{ inputs.minutos_ajuste }}
+      IA_MAX_MINUTOS_DESCARGAR: "60"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Recuperar fotos guardadas (las del entrenamiento diario)
+        uses: actions/cache/restore@v4
+        with:
+          path: ia-cache
+          key: ia-prueba-${{ inputs.base }}-${{ inputs.tam }}-${{ github.run_id }}
+          restore-keys: |
+            ia-prueba-${{ inputs.base }}-${{ inputs.tam }}-
+            ia-cache-
+      - run: pip install -r requirements.txt
+      - name: Descargar fotos que falten
+        run: python scripts/descargar.py
+      - name: Entrenar con el modelo grande y medir aciertos
+        run: python scripts/entrenar.py
+      - name: Guardar huellas y ajuste para la siguiente prueba
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ia-cache
+          key: ia-prueba-${{ inputs.base }}-${{ inputs.tam }}-${{ github.run_id }}
+      - name: Subir resultado
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prueba-${{ inputs.base }}-${{ inputs.tam }}
+          path: |
+            modelo/
+            datos/informe.md
+            datos/confusiones.md
+          retention-days: 30
