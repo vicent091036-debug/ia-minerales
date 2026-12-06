@@ -31,7 +31,9 @@ env:
   IA_MAX_DIA_SI: "5000"
   IA_MAX_POR_PIEDRA_SI: "150"
   IA_MAX_MINUTOS_SI: "45"
-  IA_MAX_MINUTOS_AJUSTE: "100"   # ajuste fino del modelo base, sigue cada noche
+  IA_MAX_MINUTOS_AJUSTE: "130"   # ajuste fino del modelo base, sigue cada noche
+  IA_BASE: efficientnetv2s       # modelo base grande (prueba del 06-12: 54 % frente a 49 %)
+  IA_TAM: "288"
 
 jobs:
   entrenar:
@@ -67,8 +69,11 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ia-cache
-          key: ia-cache-${{ github.run_id }}
-          restore-keys: ia-cache-
+          key: ia-grande-${{ github.run_id }}
+          restore-keys: |
+            ia-grande-
+            ia-prueba-efficientnetv2s-288-
+            ia-cache-
 
       - name: Instalar
         if: steps.toca.outputs.si == '1'
@@ -123,7 +128,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ia-cache
-          key: ia-cache-${{ github.run_id }}
+          key: ia-grande-${{ github.run_id }}
 
       - name: Guardar la lista de fotos, créditos e informe en el repo
         if: steps.toca.outputs.si == '1' && (always())
