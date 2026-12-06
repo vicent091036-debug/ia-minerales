@@ -20,7 +20,7 @@ El informe del último día está en `datos/informe.md` y la evolución en `dato
 
 ## Para la app
 
-- Entrada: foto RGB de 224 × 224, valores 0-255 en float32, sin normalizar.
+- Entrada: foto RGB de 288 × 288 (modelo EfficientNetV2-S desde el 06-12-2026; antes MobileNetV3 a 224), valores 0-255 en float32, sin normalizar.
 - Salida: probabilidad de cada piedra, en el orden de `etiquetas.txt` (son los `slug` del catálogo).
 - Mostrar las 5 más probables. Los créditos de las fotos (`creditos.csv`) deben ir en la app.
 
