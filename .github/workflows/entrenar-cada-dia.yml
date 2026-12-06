@@ -34,6 +34,8 @@ env:
   IA_MAX_MINUTOS_AJUSTE: "130"   # ajuste fino del modelo base, sigue cada noche
   IA_BASE: efficientnetv2s       # modelo base grande (prueba del 06-12: 54 % frente a 49 %)
   IA_TAM: "288"
+  IA_MIN_ENTRENO: "8"            # todas las piedras de la lista entran en cuanto tienen unas pocas fotos
+  IA_MIN_PRUEBA: "1"
 
 jobs:
   entrenar:
