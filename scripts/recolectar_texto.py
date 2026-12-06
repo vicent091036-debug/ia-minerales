@@ -12,7 +12,7 @@ import time
 from comun import COMMONS_API, api, escribir_csv, leer_csv, sin_html
 from recolectar import (CAMPOS, CAMPOS_DESC, MIME_OK, TITULO_MALO, es_prueba, licencia_valida)
 
-MAX_POR_PIEDRA = int(os.environ.get("IA_MAX_POR_PIEDRA_TEXTO", "60"))
+MAX_POR_PIEDRA = int(os.environ.get("IA_MAX_POR_PIEDRA_TEXTO", "120"))
 MAX_DIA = int(os.environ.get("IA_MAX_DIA_TEXTO", "2500"))
 MAX_MINUTOS = float(os.environ.get("IA_MAX_MINUTOS_TEXTO", "40"))
 
@@ -23,7 +23,7 @@ def norm(t):
 
 def buscar(frase):
     r = api(COMMONS_API, action="query", list="search", srnamespace="6", srlimit="100",
-            srsearch=f'"{frase}" filetype:bitmap', srprop="")
+            srsearch=f"{frase} filetype:bitmap", srprop="")
     return [str(x["pageid"]) for x in r.get("query", {}).get("search", [])]
 
 
@@ -51,7 +51,7 @@ def main():
         if nuevas >= MAX_DIA or (time.time() - inicio) / 60 > MAX_MINUTOS:
             break
         frase = nombres[p["slug"]]
-        clave = norm(frase)
+        palabras = norm(frase).split()
         try:
             pids = [x for x in buscar(frase) if x not in vistas]
             hoy_piedra = 0
@@ -65,8 +65,8 @@ def main():
                     texto = norm(titulo + " " + sin_html(meta.get("ImageDescription", {}).get("value", "")) +
                                  " " + sin_html(meta.get("ObjectName", {}).get("value", "")))
                     motivo = None
-                    if clave not in texto:
-                        motivo = "el nombre no aparece en el título ni la descripción"
+                    if not all(w in texto.split() or w in texto for w in palabras):
+                        motivo = "las palabras del nombre no aparecen en el título ni la descripción"
                     elif TITULO_MALO.search(titulo):
                         motivo = "no parece una foto de la piedra"
                     elif info.get("mime") not in MIME_OK:
