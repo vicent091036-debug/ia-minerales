@@ -1,25 +1,25 @@
 {
   "mejor": {
-    "fecha": "2026-12-07",
-    "piedras": 308,
-    "fotos_entreno": 45362,
-    "fotos_prueba": 11256,
-    "acierto_1": 0.4827,
-    "acierto_5": 0.7023,
-    "acierto_1_tflite": 0.47,
+    "fecha": "2026-12-08",
+    "piedras": 380,
+    "fotos_entreno": 52077,
+    "fotos_prueba": 13064,
+    "acierto_1": 0.4334,
+    "acierto_5": 0.6599,
+    "acierto_1_tflite": 0.4567,
     "ajuste_fino": true,
-    "tamano_mb": 41.3
+    "tamano_mb": 41.49
   },
   "ultimo": {
-    "fecha": "2026-12-07",
-    "piedras": 308,
-    "fotos_entreno": 45362,
-    "fotos_prueba": 11256,
-    "acierto_1": 0.4827,
-    "acierto_5": 0.7023,
-    "acierto_1_tflite": 0.47,
+    "fecha": "2026-12-08",
+    "piedras": 380,
+    "fotos_entreno": 52077,
+    "fotos_prueba": 13064,
+    "acierto_1": 0.4334,
+    "acierto_5": 0.6599,
+    "acierto_1_tflite": 0.4567,
     "ajuste_fino": true,
-    "tamano_mb": 41.3,
+    "tamano_mb": 41.49,
     "publicado": true
   }
 }
