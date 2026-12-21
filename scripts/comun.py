@@ -54,7 +54,7 @@ def pedir(url, intentos=6, binario=False):
         except urllib.error.HTTPError as e:
             if e.code in (429, 500, 502, 503, 504) and n < intentos - 1:
                 ra = e.headers.get("Retry-After")
-                time.sleep(int(ra) if ra and ra.isdigit() else espera)
+                time.sleep(min(int(ra), 120) if ra and ra.isdigit() else espera)
                 espera *= 2
                 continue
             raise

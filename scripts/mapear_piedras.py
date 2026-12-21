@@ -5,8 +5,10 @@ así que se puede ejecutar cada semana sin repetir trabajo. Se puede corregir a 
 si una fila tiene estado "manual", el script no la toca.
 """
 import datetime
+import os
 import re
 import sys
+import time
 import unicodedata
 
 from comun import WIKIDATA_API, api, escribir_csv, leer_csv
@@ -75,8 +77,13 @@ def main():
     limite = int(sys.argv[1]) if len(sys.argv) > 1 else 10**6
     # Las que no se encontraron se vuelven a intentar solo los lunes.
     reintentar = datetime.date.today().weekday() == 0
+    # Tope de tiempo: si Wikidata va lento, se deja el resto para otro día y se entrena igual.
+    fin = time.time() + 60 * float(os.environ.get("IA_MAX_MINUTOS_MAPEAR", "15"))
     filas, hechas = [], 0
     for p in catalogo:
+        if time.time() > fin and limite > hechas:
+            print("Se acabó el tiempo de este paso: el resto se queda como estaba.")
+            limite = hechas
         vieja = previas.get(p["slug"])
         if vieja and (vieja["estado"] in ("ok", "manual", "repetida") or hechas >= limite
                       or (vieja["estado"] == "sin_categoria" and not reintentar)):

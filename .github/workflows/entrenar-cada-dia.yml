@@ -92,6 +92,7 @@ jobs:
       - name: 1. Unir piedras con Wikimedia Commons
         if: steps.toca.outputs.si == '1'
         continue-on-error: true   # si una fuente falla, se entrena igual con lo que hay
+        timeout-minutes: 30       # red de seguridad: este paso no puede comerse la noche
         working-directory: ${{ env.IA_DIR }}
         run: python scripts/mapear_piedras.py "$IA_MAPEAR_POR_DIA"
 
