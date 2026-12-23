@@ -11,13 +11,13 @@
     "tamano_mb": 41.49
   },
   "ultimo": {
-    "fecha": "2026-12-22",
+    "fecha": "2026-12-23",
     "piedras": 380,
-    "fotos_entreno": 65870,
-    "fotos_prueba": 16559,
-    "acierto_1": 0.5782,
-    "acierto_5": 0.7772,
-    "acierto_1_tflite": 0.5267,
+    "fotos_entreno": 66148,
+    "fotos_prueba": 16614,
+    "acierto_1": 0.586,
+    "acierto_5": 0.7805,
+    "acierto_1_tflite": 0.5967,
     "ajuste_fino": true,
     "tamano_mb": 41.49,
     "publicado": false
