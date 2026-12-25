@@ -48,9 +48,13 @@ def recorte(raw):
         return np.asarray(im.crop((x,y,x+288,y+288)), dtype=np.uint8)
 
 
+def firma(im):
+    return hashlib.sha256(im.astype("<f4").tobytes()).hexdigest()
+
+
 def verificar(im, fila):
     if (im.shape!=(288,288,3) or im.dtype != np.uint8
-            or hashlib.sha256(im.astype("<f4").tobytes()).hexdigest()!=fila["pixeles_sha256"]):
+            or firma(im)!=fila["pixeles_sha256"]):
         raise ValueError("Los píxeles han cambiado")
 
 
@@ -66,6 +70,8 @@ def cargar(fila, descargar=False):
         "User-Agent":"IA-minerales/0.1 (https://github.com/vicent091036-debug/ia-minerales) python-urllib"})
     with urllib.request.urlopen(req,timeout=25) as f:
         im = recorte(f.read(8_000_000))
+    if firma(im) != fila["pixeles_sha256"]:
+        print("Diferencia",fila["ejemplar"],firma(im),flush=True)
     verificar(im, fila)
     np.save(archivo, im, allow_pickle=False)
     return im
@@ -73,7 +79,8 @@ def cargar(fila, descargar=False):
 
 def preparar():
     FOTOS.mkdir(parents=True,exist_ok=True)
-    faltan=registros()
+    faltan=sorted(registros(),key=lambda r:r["ejemplar"] not in
+                  {"commons:10429243","commons:10153705","commons:6267165"})
     inicio=0
     for intento in range(3):
         errores=[]
