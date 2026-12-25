@@ -1,0 +1,53 @@
+name: Galería IMA independiente del modelo
+on:
+  push:
+    branches: ['experimento/especies-ima']
+    paths: ['.github/workflows/galeria-portatil.yml']
+  workflow_dispatch:
+    inputs:
+      ensayo:
+        description: Número de ejecución del piloto que produjo ensayo-ima
+        type: string
+        required: true
+        default: '51791530164'
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  galeria:
+    if: github.ref == 'refs/heads/experimento/especies-ima'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Leer los resultados del ensayo de este repositorio
+        uses: actions/download-artifact@v6
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.ensayo || '51791530164' }}
+          name: ensayo-ima
+          path: ensayo
+      - name: Comprobar la asociación de pesos, vectores y referencias
+        working-directory: ensayo
+        run: |
+          python - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          meta = json.loads(Path('referencias.json').read_text())
+          for archivo, llave in [('minerales-ima.tflite','modelo_sha256'),('huellas.i8','indice_sha256')]:
+              assert hashlib.sha256(Path(archivo).read_bytes()).hexdigest() == meta[llave]
+          print(len(meta['referencias']), 'referencias verificadas')
+          PY
+      - name: Guardar solo la galería para instalaciones que conservan el modelo
+        uses: actions/upload-artifact@v6
+        with:
+          name: galeria-ima
+          path: |
+            ensayo/huellas.i8
+            ensayo/referencias.json
+            ensayo/creditos-galeria.csv
+            ensayo/evaluacion.json
+            ensayo/informe.md
+            ensayo/especies.csv
+            ensayo/FUENTE.md
+          retention-days: 7
