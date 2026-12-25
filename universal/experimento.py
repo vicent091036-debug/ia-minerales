@@ -13,6 +13,7 @@ from PIL import Image
 from catalogo import BASE, indice
 from motor import Galeria, Motor, guardar, preparar
 from museo import recuperar, descargar
+from commons_ima import referenciar
 from extraer_modelo import ampliar
 
 
@@ -69,7 +70,7 @@ def separar(grupos):
 def evaluar(out, firma, grupos):
     banco,prueba = separar(grupos)
     if not banco:
-        raise ValueError('Sin referencias válidas. Revisar la respuesta del museo.')
+        raise ValueError('Sin referencias válidas. Revisar las fuentes.')
     guardar(out,firma,banco)
     galeria=Galeria(out,firma)
     aciertos=Counter()
@@ -95,7 +96,7 @@ def evaluar(out, firma, grupos):
         '# Ensayo de búsqueda por similitud en Reloj Astral','',
         f'Catálogo de {cobertura} entradas IMA. Se excluyen las marcadas Q al buscar referencias.',
         f'Galería con {len(banco)} referencias de {len(visibles)} especies. Se reservaron {n} fotos de {len(set(x["real"] for x in resultado))} especies.',
-        '', '## Resultados de recuperación en el museo','']
+        '', '## Resultados de recuperación por similitud','']
     if n:
         for k in (1,3):
             resumen.append(f'- Acierto entre las primeras {k} opciones: {aciertos[k]} de {n} ({aciertos[k]/n:.1%}).')
@@ -112,6 +113,7 @@ def main():
     p.add_argument('--paginas',type=int,default=0,help='0 usa la selección piloto. N páginas recorre todas las etiquetas del museo.')
     p.add_argument('--inicio',type=int,default=0)
     p.add_argument('--limite',type=int,default=250)
+    p.add_argument('--fuente', choices=['museo','commons'],default='museo')
     args = p.parse_args()
     if args.carpeta.exists() and any(args.carpeta.iterdir()):
         p.error('Usar una carpeta de salida nueva o vacía.')
@@ -121,7 +123,15 @@ def main():
         shutil.copy(BASE/nombre,out/nombre)
     ampliar(args.original,out/'minerales-ima.tflite')
     red=Motor(out/'minerales-ima.tflite')
-    fichas=list(recuperar(args.paginas,args.inicio))
+    if args.fuente=='commons':
+        nombres = None
+        if args.paginas:
+            lista = [r['nombre_ima'] for r in indice().values() if r['estado']!='Q']
+            nombres = lista[100*args.inicio:100*(args.inicio+args.paginas)]
+        fichas=list(referenciar(nombres))
+    else:
+        fichas=list(recuperar(args.paginas,args.inicio))
+    print('Fotos seleccionadas',len(fichas),flush=True)
     grupos=agrupar(fichas,red,descargar,args.limite)
     evaluar(out,red.firma,grupos)
 

@@ -21,11 +21,11 @@ ULTIMA = 0
 def descargar(url, max_bytes=8_000_000):
     global ULTIMA
     u = urllib.parse.urlsplit(url)
-    if u.scheme != 'https' or u.hostname not in {'api.si.edu','ids.si.edu'}:
-        raise ValueError('Dominio de museo no aprobado')
+    if u.scheme != 'https' or u.hostname not in {'api.si.edu','ids.si.edu','thumb.wikimedia.org','upload.wikimedia.org'}:
+        raise ValueError('Dominio no aprobado')
     time.sleep(max(0, .55 - (time.monotonic() - ULTIMA)))
     ULTIMA = time.monotonic()
-    req = urllib.request.Request(url, headers={'User-Agent':'RelojAstral-Minerales/0.1 (https://github.com/vicent091036-debug/ia-minerales)'})
+    req = urllib.request.Request(url, headers={'User-Agent':'IA-minerales/0.1 (https://github.com/vicent091036-debug/ia-minerales) python-urllib'})
     with urllib.request.urlopen(req,timeout=20) as f:
         contenido = f.read(max_bytes+1)
     if len(contenido)>max_bytes:

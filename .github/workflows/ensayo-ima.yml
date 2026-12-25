@@ -19,10 +19,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - name: Instalar LiteRT y verificar filtros
@@ -36,15 +36,13 @@ jobs:
           curl -fsSL --retry 2 "$url/etiquetas.txt" -o etiquetas.txt
           echo "dcb696fd0fbad0ccf559429bf36942a41127230f2c1711e1277ff4b0b09bee21  base.tflite" | sha256sum -c
           echo "05083a540dc27085d271ab71c81837aa2b064c2c81e4da4cd4321d9d6821a3e6  etiquetas.txt" | sha256sum -c
-      - name: Buscar ejemplares CC0 y probar las nuevas candidatas
-        env:
-          SMITHSONIAN_API_KEY: ${{ secrets.SMITHSONIAN_API_KEY }}
+      - name: Buscar muestras libres en Commons y probar las nuevas candidatas
         run: |
-          python -u universal/experimento.py base.tflite resultado
+          python -u universal/experimento.py base.tflite resultado --fuente commons
           cp etiquetas.txt resultado/
           cat resultado/informe.md >> "$GITHUB_STEP_SUMMARY"
       - name: Guardar los resultados del ensayo
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           path: resultado/
           name: ensayo-ima

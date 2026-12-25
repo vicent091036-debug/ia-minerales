@@ -3,6 +3,7 @@ import unittest
 from unittest.mock import patch
 import numpy as np
 from catalogo import indice
+from commons_ima import titulo_admisible
 from experimento import separar
 from motor import Galeria,guardar
 from museo import recuperar,validar,conocidas
@@ -16,6 +17,13 @@ def ficha(nombre, imagen='CC0'):
 
 
 class Pruebas(unittest.TestCase):
+    def test_commons(self):
+        for titulo in ('File:Quartz-12673.jpg','File:Quartz 12.JPG'):
+            self.assertTrue(titulo_admisible(titulo,'Quartz'))
+        for titulo in ('File:Quartz-Rutile-123.jpg','File:Quartzit.jpg','File:Quartz mine.jpg',
+                       'File:Ruby Tiger.jpg','File:Quartz-overview.png'):
+            self.assertFalse(titulo_admisible(titulo,'Quartz'))
+
     def test_fuente(self):
         lista=indice()
         self.assertEqual(len(lista),6252)
