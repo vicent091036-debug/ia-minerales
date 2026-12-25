@@ -1,0 +1,67 @@
+RELOJ ASTRAL · COMPARADOR EXPERIMENTAL SIN CONEXIÓN
+
+Extrae el ZIP y abre Abrir.html en Chrome o Edge actualizado. Todos los datos
+necesarios están dentro de ese archivo. No necesitas instalar programas ni
+subir fotos a un servidor. El navegador debe admitir WebAssembly SIMD.
+El primer análisis puede tardar varios segundos. Se ha probado con Chromium
+en Linux, con tamaños de pantalla de ordenador y móvil. Falta comprobarlo
+en un dispositivo Android real y conectarlo a la cámara de Reloj Astral.
+
+CÓMO PROBARLO
+
+1. Fotografía una piedra centrada sobre un fondo sencillo y con luz natural.
+2. En Comparar foto, elige la imagen. Puedes cambiar entre el modelo de
+   380 clases y la galería de 32 especies. Son dos resultados independientes.
+   El orden de semejanza no mide la probabilidad de acertar.
+3. En Lista IMA puedes explorar los nombres oficiales y ver qué especies
+   ya tienen referencias. Hay unas 200 traducciones de ayuda al español.
+4. Si tienes una muestra bien identificada, puedes añadir una referencia
+   de una de las 6.156 especies admisibles. Usa una fotografía propia que
+   puedas acreditar. Se te solicitará autor y confirmación de CC BY 4.0
+   (https://creativecommons.org/licenses/by/4.0/). Solo se usa localmente.
+   Para comprobar si ayuda, prueba con otro ejemplar o una foto distinta.
+   Las incorporaciones de la sesión desaparecen al recargar o cerrar.
+5. Los enlaces a Wikimedia son opcionales y necesitan conexión a internet.
+
+QUÉ SIGNIFICAN LOS RESULTADOS
+
+La lista de nombres no equivale a cobertura visual. La galería inicial contiene
+173 referencias de 32 especies. El ensayo comparó otras 57 fotos de 29 especies
+frente a esa galería y obtuvo 28 aciertos a la primera y 37 entre tres.
+56 de las 57 fotos de prueba provienen de un solo fotógrafo. Las etiquetas se
+filtraron por metadatos. No se verificó visualmente cada imagen. Se eliminaron
+duplicados exactos, pero pueden quedar fotos de la misma piedra. El ensayo mide
+una búsqueda entre candidatas conocidas, sin una prueba representativa de móvil,
+de fotos casuales ni de especies desconocidas. El clasificador de 380 clases
+conserva los errores de etiquetado de la versión original.
+
+Los avisos de poco detalle y de parecido débil son heurísticos. Se ha fijado
+0,60 como aviso de similitud coseno por aproximarse al percentil 75 del mayor
+parecido con otras especies en las referencias. No es
+un umbral validado de identificación. Incluso con un parecido alto pueden
+proponerse nombres erróneos. A veces hace falta conocer la composición o la
+estructura cristalina para distinguir especies de aspecto casi idéntico.
+
+DATOS Y CRÉDITOS
+
+Datos/cobertura.csv recoge los 6.252 nombres científicos IMA-CNMNC (noviembre
+de 2026). Se mantienen para consulta las 96 entradas de validez dudosa.
+El campo archivos_directos solo cuenta archivos en la categoría buscada de
+Wikimedia Commons. No dice cuántos son fotos útiles con licencia admisible.
+
+La copia del modelo del 20 de diciembre incluye una segunda salida de
+1.280 valores. El resultado original permanece disponible por separado.
+https://github.com/vicent091036-debug/ia-minerales/releases/tag/modelo-20261220-0533
+
+Código y pruebas
+https://github.com/vicent091036-debug/ia-minerales/tree/experimento/especies-ima
+https://github.com/vicent091036-debug/ia-minerales/actions/runs/51791530164
+https://github.com/vicent091036-debug/ia-minerales/actions/runs/51791811044
+
+Se incluyen los créditos del modelo original y de las nuevas referencias.
+Véase Creditos/FUENTE.md para IMA y la licencia CC BY-SA 3.0 del inventario
+adaptado. Los datos se han organizado en CSV y se ha añadido la cobertura.
+Abrir.html incorpora el motor web de TensorFlow Lite, © Google LLC, bajo
+Apache 2.0, obtenido de @tensorflow/tfjs-tflite 0.0.1-alpha.10.
+https://github.com/tensorflow/tfjs/tree/master/tfjs-tflite
+La licencia completa está en Creditos/Apache-2.0.txt.

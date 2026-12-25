@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' 'unsafe-eval' blob:; style-src 'unsafe-inline'; img-src blob: data:; worker-src blob:; connect-src 'none'">
+<title>Reloj Astral · Prueba de minerales</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#e9f4f3;background:#0b1b20;font:16px/1.5 system-ui,sans-serif;--jade:#99e5cb;--b:#325059;--muted:#b0c5c6;--panel:#112930}main{max-width:1030px;margin:auto;padding:28px 28px 50px}
+.head,.row,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.head{justify-content:space-between;margin-bottom:32px}.brand,.eyebrow{letter-spacing:.14em;text-transform:uppercase;font-size:12px;font-weight:bold;color:var(--jade)}.brand{font-size:14px;display:flex;align-items:center;gap:10px}
+h1,h2,h3,p{margin:0}h1{font:normal clamp(34px,5vw,53px)/1.1 Georgia,serif;letter-spacing:-.03em}p{color:var(--muted);margin:8px 0 0}.hint,footer{font-size:14px;color:var(--muted)}h2{font-size:20px;line-height:1.28;margin:5px 0 10px}h3{font-size:17px}a{color:var(--jade)}nav{margin:25px 0 22px;gap:5px;border-bottom:1px solid var(--b)}
+button,input,select,.button{font:inherit}button,.button,select{cursor:pointer}button,.button{border:none;background:var(--jade);font-weight:650;padding:11px 18px;color:#0b3229;border-radius:10px;display:inline-flex;justify-content:center;align-items:center;gap:8px;text-align:center;text-decoration:none}button:disabled,.disabled{cursor:default;opacity:.5}button:hover:not(:disabled),.button:hover{filter:brightness(1.09)}button:focus-visible,select:focus-visible,input:focus-visible,.button:focus-within{outline:2px solid #ffc779;outline-offset:3px}
+nav button{background:transparent;color:var(--muted);font-size:15px;padding:12px 15px;border-radius:0;border-bottom:3px solid transparent}nav button[aria-pressed=true]{color:var(--jade);border-color:var(--jade)}
+[hidden]{display:none!important}.grid{display:grid;grid-template-columns: minmax(0,1.04fr) minmax(0,1fr);gap:20px}.card{background:var(--panel);border:1px solid var(--b);border-radius:18px;padding:23px}
+#vista{background:#0b2026;aspect-ratio:1.4;border-radius:12px;border:1px dashed #416166;position:relative;display:grid;place-items:center;overflow:hidden;text-align:center;color:#abc5c9}canvas{width:100%;height:100%;position:absolute;object-fit:contain;inset:0}.pick{margin-top:16px;justify-content:center}.pick label{flex-grow:1}.infile{width:1px;height:1px;position:absolute;opacity:0;pointer-events:none}
+.light{background:transparent;color:var(--jade);border:1px solid #497278;padding:10px 15px;font-size:14px}
+input[type=search],input[type=text],select{width:100%;padding:11px 12px;border:1px solid #45656d;border-radius:10px;color:#f5fbfb;background:#0c2026}input::placeholder{color:#97b1b4}
+option{background:#122c32}#alert{color:#ffd69c;min-height:0}#estado{min-height:24px}.slot{padding:14px 0;border-bottom:1px solid var(--b);display:flex;justify-content:space-between;align-items:flex-start;gap:10px;overflow-wrap:anywhere}.slot strong{font-size:18px}.slot small{display:block;color:var(--muted);font-size:14px}.slot a,.chip{font-size:13px;font-weight:600;white-space:nowrap}.chip{color:var(--jade)}.disclaimer{padding:12px 15px;background:#1d3339;margin:15px 0 0;font-size:14px;border-radius:10px;color:#c5d6d6}footer{margin-top:22px;border-top:1px solid var(--b);padding-top:15px}
+summary{cursor:pointer;color:var(--jade)}.mt{margin-top:16px}.ok{color:var(--jade)}.check{display:flex;align-items:start;gap:8px}.check input{width:18px;height:18px;flex-shrink:0;accent-color:var(--jade)}
+@media(max-width:720px){main{padding:18px 14px 36px}.grid{grid-template-columns:1fr;gap:13px}.head{margin-bottom:20px}.card{padding:16px}.row{gap:9px}nav button{padding:10px 7px;font-size:14px}nav{margin:18px 0;gap:3px}.slot strong{font-size:16px}.brand{font-size:12px}#vista{aspect-ratio:1.6}.button{font-size:15px}.slot{flex-wrap:wrap}}
+</style></head>
+<body><main>
+<div class="head"><div class="brand"><svg width="26" height="28" viewBox="0 0 28 30" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 19 8 7l7-5 5 5 1 11-7 10-9-3zM8 7l7 3 5-3M15 10l-1 18L8 7M4 20l5 4 5 4 10-5 2-10-5 3"/></svg>Reloj Astral</div><span class="hint">Prueba local · Sin conexión</span></div>
+<h1>Comparador de minerales</h1>
+<p>Explora posibles coincidencias o incorpora una especie nueva con una foto de referencia.</p>
+<nav aria-label="Herramientas"><button id="mirar" aria-pressed="true">Comparar foto</button><button id="ampliar" aria-pressed="false">Añadir referencia</button><button id="explorar" aria-pressed="false">Lista IMA</button></nav>
+<section id="fotos" class="grid">
+<div class="card">
+<div id="vista"><div id="vacio"><svg width="82" height="88" viewBox="0 0 88 90" fill="none" stroke="#90d5c6" stroke-width="1.45"><path fill="#183c42" d="M10 62l4-34 14-9 10 5 11-18 17 10 9 44-16 20-30 3z"/><path d="m10 62 22 5 18-61 7 47 18 7M38 24l-8 13-16-9m16 9 2 30-3 16m28-30 2 27-27-13 25-14 9-37M5 10h10m-5-5v10M77 26h8m-4-4v8"/></svg><div>Una piedra en el centro</div></div><canvas id="lienzo" width="288" height="288" hidden></canvas></div>
+<div class="row pick"><label class="button" id="carga"><input type="file" id="imagen" class="infile" accept="image/jpeg,image/png,image/webp"><span id="nombreBoton">Elegir foto</span></label><button class="light" id="limpiar" hidden>Quitar</button></div>
+<p class="hint" id="estado" role="status">Usa luz natural y un fondo sencillo. La foto se procesa aquí.</p>
+<p class="hint" id="alert" role="alert"></p>
+</div>
+<div id="resultados" class="card">
+<div class="eyebrow">Prueba experimental</div>
+<h2>Posibles coincidencias</h2>
+<select id="modo" aria-label="Fuente de candidatas"><option value="galeria">Galería ampliable · 32 especies</option><option value="base">Modelo original · 380 clases</option></select>
+<p class="hint" id="intro"></p>
+<div id="lista" aria-live="polite"></div>
+<div class="disclaimer">El aviso de parecido débil es experimental. La lista se limita a las opciones disponibles y puede equivocarse incluso si la foto muestra otro objeto. Los resultados son orientativos.</div>
+</div>
+<div id="registro" class="card" hidden>
+<div class="eyebrow">Galería personal</div><h2>Incorporar un ejemplar conocido</h2>
+<p class="hint">Usa una pieza documentada. Cada muestra añade una referencia visual a esta sesión. Las fotos permanecen en tu dispositivo.</p>
+<label for="referencia" class="hint mt" style="display:block">Especie oficial</label><input id="referencia" type="text" list="sugerencias" autocomplete="off" placeholder="Busca por nombre IMA o traducción disponible"><datalist id="sugerencias"></datalist>
+<p id="actual" class="hint"></p>
+<label for="autor" class="hint mt" style="display:block">Crédito de la foto propia</label><input type="text" id="autor" maxlength="80" placeholder="Nombre o seudónimo">
+<label class="check mt hint"><input type="checkbox" id="licencia"><span>La foto es mía y autorizo su uso como referencia bajo CC BY 4.0. He comprobado la identificación.</span></label>
+<button class="mt" id="guardar" disabled>Añadir a la galería</button>
+<p class="hint" id="nota">Las referencias se borran al cerrar la página. El catálogo conserva las especies dudosas solo para consulta.</p>
+</div>
+</section>
+<section class="card" id="catalogo" hidden>
+<div class="eyebrow">IMA-CNMNC · Noviembre de 2026</div>
+<h2>6.252 nombres científicos</h2><p class="hint">6.156 especies admiten referencias. Las 96 entradas de validez dudosa están señaladas. Los nombres internacionales pueden diferir de los nombres comerciales.</p>
+<div class="grid mt"><input type="search" id="buscar" aria-label="Buscar una especie" placeholder="Ej. Gold, oro, Anatase, abellaite"><select id="filtro" aria-label="Filtrar por estado"><option value="todos">Todos los nombres</option><option value="visual">Con referencias en la galería</option><option value="sin">Sin referencias en la galería</option><option value="q">Validez dudosa</option></select></div>
+<p id="total" class="hint" role="status"></p><div id="items"></div><button id="mas" class="light mt">Mostrar más</button>
+</section>
+<footer><details><summary>Qué se ha comprobado y de dónde proceden los datos</summary><p>En el piloto con 32 especies y 173 fotos de referencia, el nombre correcto apareció en primer lugar en 28 de 57 fotos de prueba y entre los tres primeros en 37 de 57. En 56 de las 57 fotos de prueba figura el mismo fotógrafo. No hay una medición equivalente en fotos de móviles ni con minerales desconocidos. La salida original arrastra errores de etiquetado, especialmente en Ojo de Tigre Dorado y Rosa del Desierto.</p><p>La lista científica procede de la IMA-CNMNC, versión de noviembre de 2026, adaptada bajo CC BY-SA 3.0. Las fotos de Wikimedia Commons se acreditan en los archivos de la descarga. El modelo original corresponde al 20 de diciembre de 2026. La adaptación añade una salida visual. Motor TensorFlow Lite Web de Google bajo Apache 2.0.</p><p>Los enlaces a fuentes externas requieren internet. La comparación funciona sin enviar fotos ni consultar servidores.</p></details></footer>
+</main>
+<script id="data" type="application/json">@@JSON@@</script>
+<script>
+@@COMPARAR@@
+const D=JSON.parse(document.getElementById('data').textContent), $=id=>document.getElementById(id);
+const paleta=new Map(D.meta.referencias.map(x=>[x.nombre_ima,0]));
+for(const ref of D.meta.referencias)paleta.set(ref.nombre_ima,paleta.get(ref.nombre_ima)+1);
+const personales=[];
+const norm=s=>s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const entrada=D.ima.map(([name,st,num])=>({name,st,num,key:norm(name+' '+(D.es[name]||''))}));
+const ctx=$('lienzo').getContext('2d',{willReadFrequently:true});
+let motor=null, ultimo=null, leyendo=false, visible=20, comparador=null;
+const bytes=b64=>{const s=atob(b64);const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
+function iniciar(){
+ const source=$('programa').textContent;
+ const code=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+ const w=new Worker(code);URL.revokeObjectURL(code);
+ w.onmessage=({data})=>{
+   if(data.error){fallo(data.error);return}
+   ultimo=data;
+   $('estado').textContent='Foto procesada localmente. Puedes probar otra vista de la misma pieza.';
+   espera(false);presentar(); comprobar();
+ };
+ w.onerror=()=>fallo('Este navegador no ha podido ejecutar el modelo. Prueba en Chrome o Edge actualizado.');
+ const wasm=bytes($('wasm').textContent),model=bytes($('pesos').textContent);
+ w.postMessage({model,wasm},[model.buffer,wasm.buffer]);
+ comparador=galeriaIMA(D.meta,bytes(D.huellas).buffer,D.shaModelo,D.shaDatos);
+ return w;
+}
+function fallo(t){$('alert').textContent=t;$('estado').textContent='No se pudo completar la comparación.';motor?.terminate();motor=null;espera(false)}
+function espera(val){leyendo=val;$('imagen').disabled=val;$('limpiar').disabled=val;$('carga').classList.toggle('disabled',val);comprobar()}
+function borrar(){
+ ultimo=null;$('imagen').value='';$('lienzo').hidden=true;$('vacio').hidden=false;$('limpiar').hidden=true;
+ ctx.clearRect(0,0,288,288);$('estado').textContent='Usa una foto diferente para contrastar la identificación.';$('alert').textContent='';$('nombreBoton').textContent='Elegir foto';$('licencia').checked=false;presentar();comprobar()
+}
+$('limpiar').onclick=borrar;
+$('imagen').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ borrar();espera(true);$('estado').textContent='Preparando el recorte central…';
+ try{
+  const bitmap=await createImageBitmap(file,{imageOrientation:'from-image'});
+  const w=bitmap.width,h=bitmap.height,s=Math.min(w,h);
+  ctx.drawImage(bitmap,(w-s)/2,(h-s)/2,s,s,0,0,288,288);bitmap.close();
+  $('lienzo').hidden=false;$('vacio').hidden=true;$('limpiar').hidden=false;$('nombreBoton').textContent='Cambiar foto';
+  const rgb=ctx.getImageData(0,0,288,288).data;
+  let sx=0, ss=0, dif=0;
+  for(let i=0;i<rgb.length;i+=4){
+    const luz=(rgb[i]+2*rgb[i+1]+rgb[i+2])/4;sx+=luz;ss+=luz*luz;
+    if(i>0)dif+=Math.abs(luz-(rgb[i-4]+2*rgb[i-3]+rgb[i-2])/4)
+  }
+  const total=288*288, sigma=Math.sqrt(Math.max(0,ss/total-(sx/total)**2));
+  if(sigma<4 || dif/total>sigma*.96){
+    $('alert').textContent='No hay suficiente detalle útil. Prueba otra foto de cerca con luz natural y la piedra centrada.';
+    $('estado').textContent='Imagen uniforme o con demasiado ruido.';espera(false);return
+  }
+  $('estado').textContent='Comparando en tu dispositivo… La primera vez puede tardar unos segundos.';
+  await new Promise(resolve=>setTimeout(resolve,30));
+  if(!motor)motor=iniciar();
+  motor.postMessage({rgb},[rgb.buffer])
+ }catch(error){fallo('Prueba con un JPEG o PNG en un navegador actualizado.')}
+};
+function el(tag,txt,cls=''){let e=document.createElement(tag);e.className=cls;e.textContent=txt;return e}
+function coincidencias(){
+ const v=ultimo.h;
+ if($('modo').value==='base')return Array.from(ultimo.p,(s,i)=>[s,i]).sort((a,b)=>b[0]-a[0]).slice(0,3).map(([s,i])=>({nombre_ima:D.labels[i],base:true}));
+ const norm=Math.hypot(...v);let matches=comparador(v);
+ for(const p of personales){
+  let sim=0;for(let i=0;i<v.length;i++)sim+=v[i]*p.h[i]/norm;
+  const ix=matches.findIndex(m=>m.nombre_ima===p.nombre_ima);
+  if(ix>=0 && matches[ix].similitud>=sim)continue;
+  if(ix>=0)matches.splice(ix,1);
+  matches.push({...p,similitud:sim})
+ }
+ return matches.sort((a,b)=>b.similitud-a.similitud).slice(0,3);
+}
+function presentar(){
+ $('lista').replaceChildren();$('modo').options[0].textContent='Galería ampliable · '+paleta.size+' especies';
+ $('intro').textContent=$('modo').value==='base'?'Solo muestra etiquetas del modelo anterior. Algunas se entrenaron con fotos equivocadas.':'Se comparan las imágenes de la galería. Puedes añadir referencias de otras especies en la segunda pestaña.';
+ if(!ultimo)return;
+ const opciones=coincidencias();
+ if(opciones[0]&&!opciones[0].base&&opciones[0].similitud<.60){
+   const aviso=el('p','Parecido débil. Prueba otra vista antes de utilizar estas sugerencias.','disclaimer');
+   aviso.style.color='#ffd69c';$('lista').append(aviso)
+ }
+ for(const [i,x] of opciones.entries()){
+  const row=el('div','','slot'), txt=el('div',''),name=x.nombre_ima;
+  txt.append(el('strong',(i+1)+'. '+(x.base?name:D.es[name]||name)));
+  if(D.pistas[name])txt.append(el('small',D.pistas[name]));
+  if(!x.base)txt.append(el('small',name+' · '+(x.autor?'Referencia propia de '+x.autor+' · CC BY 4.0':paleta.get(name)+' ref. en la galería')));
+  row.append(txt);
+  if(x.fuente&&x.fuente.startsWith('https://commons.wikimedia.org/')){const a=el('a','Ver fuente ↗');a.href=x.fuente;a.target='_blank';a.rel='noreferrer noopener';row.append(a)}
+  $('lista').append(row)
+ }
+}
+$('modo').onchange=presentar;
+function seccion(id){
+ for(const n of ['mirar','ampliar','explorar'])$(n).setAttribute('aria-pressed',String(n===id));
+ $('fotos').hidden=id==='explorar';$('catalogo').hidden=id!=='explorar';$('resultados').hidden=id!=='mirar';$('registro').hidden=id!=='ampliar';
+ if(id==='explorar')listar();
+ if(id==='ampliar')comprobar();
+}
+for(const t of ['mirar','ampliar','explorar'])$(t).onclick=()=>seccion(t);
+function opcion(){
+ const val=norm($('referencia').value);
+ return val?entrada.find(x=>norm(x.name)===val||norm(D.es[x.name]||'')===val):null;
+}
+function comprobar(){
+ const ref=opcion();
+ $('actual').textContent=ref?(ref.st==='Q'?'La IMA señala esta entrada como dudosa.':'Nombre IMA confirmado · '+ref.name):'Elige un nombre de la lista oficial.';
+ $('guardar').disabled=leyendo||!ultimo||!ref||ref.st==='Q'||!$('autor').value.trim()||!$('licencia').checked
+}
+$('referencia').oninput=()=>{
+ const q=norm($('referencia').value);
+ $('sugerencias').replaceChildren(...entrada.filter(x=>x.key.includes(q)&&x.st!=='Q').slice(0,20).map(x=>new Option(D.es[x.name]||x.name,x.name)));comprobar();
+};
+$('licencia').onchange=$('autor').oninput=comprobar;
+$('guardar').onclick=()=>{
+ if($('guardar').disabled)return;
+ const nombre=opcion().name;const f=ultimo.h, n=Math.hypot(...f);
+ if(!(n>0)){ $('alert').textContent='Imagen insuficiente. Prueba otra vista.';return }
+ personales.push({nombre_ima:nombre,h:f.map(x=>x/n),autor:$('autor').value.trim()});
+ paleta.set(nombre,(paleta.get(nombre)||0)+1);borrar();$('referencia').value='';$('modo').value='galeria';seccion('mirar');
+ $('estado').textContent='Referencia añadida para '+nombre+'. Selecciona otra foto para comprobar la comparación.';
+ $('alert').textContent='Se conservará hasta cerrar o recargar esta página.'
+};
+function listar(){
+ const q=norm($('buscar').value),modo=$('filtro').value;
+ const resultados=entrada.filter(x=>x.key.includes(q)&&(modo==='todos'||(modo==='q'&&x.st==='Q')||(modo==='visual'&&paleta.has(x.name))||(modo==='sin'&&!paleta.has(x.name)&&x.st!=='Q')));
+ $('items').replaceChildren();$('total').textContent=resultados.length.toLocaleString('es-ES')+' entradas · '+paleta.size+' especies con referencias visuales en esta sesión';
+ for(const r of resultados.slice(0,visible)){
+  const row=el('div','','slot'),info=el('div','');
+  info.append(el('strong',r.name+(D.es[r.name]?' · '+D.es[r.name]:'')),el('small',r.st==='Q'?'Validez dudosa':(paleta.has(r.name)?paleta.get(r.name)+' referencias en galería':'Sin referencia en galería')+' · '+(r.num?r.num+' archivos directos por revisar en Commons':'Sin archivos directos localizados')));
+  row.append(info);
+  if(r.st!=='Q'){const b=el('button','Añadir foto','light');b.onclick=()=>{$('referencia').value=r.name;seccion('ampliar');window.scrollTo(0,0)};row.append(b)}
+  $('items').append(row)
+ }
+ $('mas').hidden=resultados.length<=visible
+}
+$('buscar').oninput=$('filtro').onchange=()=>{visible=20;listar()};$('mas').onclick=()=>{visible+=20;listar()};presentar();
+</script>
+<script type="text/plain" id="programa">
+@@WASMJS@@
+let running;
+onmessage=async({data})=>{
+ try{
+  if(data.model){
+    running=tflite_web_api_ModuleFactory({wasmBinary:data.wasm}).then(m=>{
+     const ptr=m._malloc(data.model.length);
+     m.HEAPU8.set(data.model,ptr);
+     const res=m.TFLiteWebModelRunner.CreateFromBufferAndOptions(ptr,data.model.length,{numThreads:1,enableProfiling:false,maxProfilingBufferEntries:1024});
+     if(!res.ok())throw Error('Modelo incompatible');
+     return {m,res,runner:res.value()};
+    });
+    return;
+  }
+  const {runner}=await running, inp=runner.GetInputs(), a=inp.get(0), target=a.data(),src=data.rgb;
+  for(let i=0,j=0;i<src.length;i+=4){target[j++]=src[i];target[j++]=src[i+1];target[j++]=src[i+2]}
+  if(!runner.Infer())throw Error('No se pudo procesar la imagen');
+  const out=runner.GetOutputs(),a0=out.get(0),a1=out.get(1);
+  const p=new Float32Array(a0.data()), h=new Float32Array(a1.data());
+  a0.delete();a1.delete();a.delete();out.delete();inp.delete();
+  if(p.length!==380||h.length!==1280||!Math.hypot(...h))throw Error('Entrada no válida');
+  postMessage({p,h},[p.buffer,h.buffer])
+ }catch(e){postMessage({error:'No se pudo analizar la foto. Usa una versión reciente de Chrome o Edge con WebAssembly.'})}
+};
+</script>
+<script type="application/octet-stream" id="wasm">@@WASM@@</script>
+<script type="application/octet-stream" id="pesos">@@MODEL@@</script></body></html>
