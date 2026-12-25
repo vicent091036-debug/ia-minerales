@@ -1,4 +1,6 @@
 import tempfile
+from pathlib import Path
+from cobertura import comprobar
 import unittest
 from unittest.mock import patch
 import numpy as np
@@ -17,6 +19,11 @@ def ficha(nombre, imagen='CC0'):
 
 
 class Pruebas(unittest.TestCase):
+    def test_inventario_completo(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            total=comprobar(Path(tmp)/'todos.csv',lambda t:{i:1 for i in t})
+            self.assertEqual(total,{'por_filtrar':6156,'dudosa':96})
+
     def test_commons(self):
         for titulo in ('File:Quartz-12673.jpg','File:Quartz 12.JPG'):
             self.assertTrue(titulo_admisible(titulo,'Quartz'))

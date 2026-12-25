@@ -3,7 +3,10 @@ name: Ensayo independiente de especies IMA
 on:
   push:
     branches: ['experimento/especies-ima']
-    paths: ['universal/**', '.github/workflows/ensayo-ima.yml']
+    paths:
+      - 'universal/**'
+      - '!universal/*.md'
+      - '.github/workflows/ensayo-ima.yml'
   workflow_dispatch:
 
 permissions:
@@ -29,7 +32,17 @@ jobs:
         run: |
           python -m pip install -r universal/requirements.txt
           python -m unittest discover -s universal -v
+          node universal/test_comparar.js
+      - name: Comprobar la cobertura potencial de toda la lista
+        if: contains(github.event.head_commit.message, '[inventario]')
+        run: |
+          mkdir -p resultado
+          cp universal/especies.csv universal/FUENTE.md resultado/
+          python -u universal/cobertura.py resultado/cobertura.csv | tee resultado/resumen.txt
+          tail -1 resultado/resumen.txt >> "$GITHUB_STEP_SUMMARY"
+        shell: bash
       - name: Recuperar la versión de referencia sin modificarla
+        if: "!contains(github.event.head_commit.message, '[inventario]')"
         run: |
           url="https://github.com/vicent091036-debug/ia-minerales/releases/download/modelo-20261220-0533"
           curl -fsSL --retry 2 "$url/minerales.tflite" -o base.tflite
@@ -37,9 +50,10 @@ jobs:
           echo "dcb696fd0fbad0ccf559429bf36942a41127230f2c1711e1277ff4b0b09bee21  base.tflite" | sha256sum -c
           echo "05083a540dc27085d271ab71c81837aa2b064c2c81e4da4cd4321d9d6821a3e6  etiquetas.txt" | sha256sum -c
       - name: Buscar muestras libres en Commons y probar las nuevas candidatas
+        if: "!contains(github.event.head_commit.message, '[inventario]')"
         run: |
           python -u universal/experimento.py base.tflite resultado --fuente commons
-          cp etiquetas.txt resultado/
+          cp etiquetas.txt universal/comparar.js resultado/
           cat resultado/informe.md >> "$GITHUB_STEP_SUMMARY"
       - name: Guardar los resultados del ensayo
         uses: actions/upload-artifact@v6
