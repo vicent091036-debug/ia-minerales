@@ -1,0 +1,26 @@
+name: Comprobar el lote fotográfico fijo
+on:
+  push:
+    branches: ['experimento/especies-ima']
+    paths: ['comparativa/lote.py', '.github/workflows/lote-comparacion.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  comprobar:
+    if: github.ref == 'refs/heads/experimento/especies-ima'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          key: ima-evaluacion-v1-${{ hashFiles('demo/piloto/creditos-galeria.csv') }}
+          path: cache/comparativa
+      - run: python -m pip install numpy==2.3.5 Pillow==13.0.0
+      - run: python -u comparativa/lote.py
