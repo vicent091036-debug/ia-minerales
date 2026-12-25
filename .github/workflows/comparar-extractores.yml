@@ -1,0 +1,92 @@
+name: Comparación visual con lote fijo
+on:
+  push:
+    branches: ['experimento/especies-ima']
+    paths: ['comparativa/extraer.py', '.github/workflows/comparar-extractores.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  OPENBLAS_NUM_THREADS: "1"
+  OMP_NUM_THREADS: "2"
+  TF_NUM_INTRAOP_THREADS: "2"
+  TF_NUM_INTEROP_THREADS: "1"
+  TF_CPP_MIN_LOG_LEVEL: "2"
+  HF_HUB_DISABLE_XET: "1"
+jobs:
+  extraer:
+    if: github.ref == 'refs/heads/experimento/especies-ima'
+    strategy:
+      fail-fast: false
+      matrix:
+        modelo: [dino, eficiente, movil, b0]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/cache/restore@v4
+        with:
+          key: ima-evaluacion-v1-${{ hashFiles('demo/piloto/creditos-galeria.csv') }}
+          path: cache/comparativa
+          fail-on-cache-miss: true
+      - name: Preparar herramientas
+        run: |
+          python -m pip install -q -r universal/requirements.txt
+          case "${{ matrix.modelo }}" in
+            dino)
+              python -m pip install -q torch==2.8.0 torchvision==0.23.0 --index-url https://download.pytorch.org/whl/cpu
+              python -m pip install -q timm==1.0.22 ;;
+            eficiente)
+              url="https://github.com/vicent091036-debug/ia-minerales/releases/download/modelo-20261220-0533"
+              curl -fsSL --retry 2 "$url/minerales.tflite" -o base.tflite
+              echo "dcb696fd0fbad0ccf559429bf36942a41127230f2c1711e1277ff4b0b09bee21  base.tflite" | sha256sum -c ;;
+            movil|b0)
+              python -m pip install -q tensorflow-cpu==2.21.0 keras==3.15.1 ;;
+          esac
+      - run: python -u comparativa/extraer.py ${{ matrix.modelo }}
+      - uses: actions/upload-artifact@v6
+        with:
+          name: vectores-${{ matrix.modelo }}
+          path: mediciones/*.npz
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v6
+        if: matrix.modelo == 'movil' || matrix.modelo == 'b0'
+        with:
+          name: modelo-${{ matrix.modelo }}
+          path: ${{ matrix.modelo }}.tflite
+          retention-days: 7
+          if-no-files-found: error
+  evaluar:
+    needs: extraer
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v6
+        with:
+          pattern: vectores-*
+          merge-multiple: true
+          path: mediciones
+      - run: python -m pip install -q numpy==2.3.5 Pillow==13.0.0
+      - run: python comparativa/evaluar.py mediciones informe | tee resultado.txt
+        shell: bash
+      - run: |
+          echo '~~~' >> "$GITHUB_STEP_SUMMARY"
+          cat resultado.txt >> "$GITHUB_STEP_SUMMARY"
+          echo '~~~' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: evaluacion
+          path: informe
+          retention-days: 7
