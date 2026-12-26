@@ -5,6 +5,7 @@ parser = argparse.ArgumentParser(description="Preparar la prueba autónoma de Re
 parser.add_argument("pesos", type=Path, help="Carpeta con minerales-ima.tflite, etiquetas.txt y creditos-originales.csv")
 parser.add_argument("runtime", type=Path, help="Directorio wasm del paquete @tensorflow/tfjs-tflite")
 parser.add_argument("salida", type=Path)
+parser.add_argument("--perfiles", action="store_true", help="Incluir el ajuste aprendido con las referencias del piloto")
 args=parser.parse_args()
 A = Path(__file__).resolve().parent
 P = A/"piloto"
@@ -18,7 +19,7 @@ for path in [T/"creditos-originales.csv",P/"creditos-galeria.csv",P/"FUENTE.md",
 for path in [P/"cobertura.csv",C/"universal"/"especies.csv",P/"evaluacion.json",P/"informe.md"]:
     shutil.copy(path,R/"Datos"/path.name)
 shutil.copy(A/"LEEME.txt", R/"LEEME.txt")
-es=dict(zip('Acanthite Albite Alunite Anatase Bismuthinite Boleite Boulangerite Bournonite Chalcocite Clinozoisite Cobaltite Copper Corundum Cuprite Ferberite Gold Graphite Ilvaite Millerite Mimetite Pyrargyrite Pyrrhotite Realgar Silver Skutterudite Sperrylite Stephanite Strontianite Veszelyite Willemite Witherite Wurtzite'.split(),'Acantita Albita Alunita Anatasa Bismutinita Boleíta Boulangerita Bournonita Calcosina Clinozoisita Cobaltita Cobre Corindón Cuprita Ferberita Oro Grafito Ilvaíta Millerita Mimetita Pirargirita Pirrotita Rejalgar Plata Skutterudita Esperrilita Estefanita Estroncianita Veszelyita Willemita Witherita Wurtzita'.split(),strict=True))
+es=json.loads((A/"nombres.json").read_text(encoding="utf-8"))
 cat={r['slug']:r['nombre'] for r in csv.DictReader(open(C/'datos/catalogo.csv'))}
 names=[cat[x] for x in (T/'etiquetas.txt').read_text().splitlines()]
 ima=[[r['nombre_ima'],r['estado'],int(r['archivos_directos'] or 0)] for r in csv.DictReader(open(P/'cobertura.csv',encoding='utf-8'))]
@@ -78,6 +79,26 @@ pistas={
 }
 d=dict(pistas=pistas,meta=meta,ima=ima,es=es,labels=names,huellas=b64(datos),shaModelo=sha(model),shaDatos=sha(datos))
 template=(A/'plantilla.html').read_text(encoding='utf-8')
-s=template.replace('@@JSON@@',json.dumps(d,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')).replace('@@COMPARAR@@',(C/'universal/comparar.js').read_text()).replace('@@WASMJS@@',(W/'tflite_web_api_cc_simd.js').read_text()).replace('@@WASM@@',b64(W/'tflite_web_api_cc_simd.wasm')).replace('@@MODEL@@',b64(model))
+comparador=(C/'universal/comparar.js').read_text()
+if args.perfiles:
+    comp=C/'comparativa'
+    d['ajuste']=json.loads((comp/'resultados/perfiles.json').read_text())
+    assert d['ajuste']['modelo_sha256']==sha(model) and d['ajuste']['indice_sha256']==sha(datos)
+    comparador+='\n'+(comp/'perfiles.js').read_text()
+    shutil.copy(comp/'resultados/perfiles.json',R/'Datos'/'perfiles.json')
+    shutil.copy(comp/'resultados/resumen.json',R/'Datos'/'comparacion.json')
+    shutil.copy(comp/'resultados/casos.csv',R/'Datos'/'casos.csv')
+    shutil.copy(comp/'controles.csv',R/'Creditos'/'controles.csv')
+    shutil.copy(comp/'verificacion/creditos.csv',R/'Creditos'/'fotos-nuevas.csv')
+    shutil.copy(comp/'verificacion/casos.csv',R/'Datos'/'casos-nuevos.csv')
+    shutil.copy(comp/'verificacion/resumen.json',R/'Datos'/'comprobacion.json')
+    import sys
+    sys.path.insert(0, str(comp))
+    from informe import informe
+    informe(R/'Resultados.html')
+    texto=(comp/'GUIA.txt').read_text(encoding='utf-8')
+    (R/'LEEME.txt').write_text(texto+'\n\n'+(A/'LEEME.txt').read_text(encoding='utf-8'),encoding='utf-8')
+
+s=template.replace('@@JSON@@',json.dumps(d,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')).replace('@@COMPARAR@@',comparador).replace('@@WASMJS@@',(W/'tflite_web_api_cc_simd.js').read_text()).replace('@@WASM@@',b64(W/'tflite_web_api_cc_simd.wasm')).replace('@@MODEL@@',b64(model))
 (R/'Abrir.html').write_text(s)
 print(len(s),len(meta['referencias']),len(es))

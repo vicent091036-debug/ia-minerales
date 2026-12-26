@@ -1,0 +1,29 @@
+RELOJ ASTRAL · COMPARACIÓN DE MÉTODOS SIN INTERNET
+
+Descomprime el paquete y abre Abrir.html en Chrome o Edge actualizado.
+Abre Resultados.html para ver los aciertos y errores por mineral.
+Elige una imagen de una especie de la galería. Puedes verlas en Lista IMA
+con el filtro de referencias. Prueba con la misma foto los cuatro métodos.
+
+• Perfil medio reúne los rasgos de las fotos de cada mineral. Es la opción
+  inicial. Con una sola referencia solo puede usar esa imagen.
+• Perfil ajustado hace lo mismo y da más importancia a los rasgos que el
+  entrenamiento ha encontrado útiles para distinguir las especies.
+• Foto más parecida busca una imagen similar en la misma galería.
+• Modelo original conserva la salida de 380 clases, que incluye variedades
+  y nombres comerciales. Es una búsqueda diferente.
+
+Si el perfil y la foto más parecida discrepan, verás un aviso. Al añadir
+referencias personales, este aviso deja de utilizarse en la sesión.
+La comparación puede fallar incluso cuando ambos métodos coinciden.
+
+En una segunda prueba con 139 imágenes de 27 especies el perfil medio acertó
+62 veces a la primera y 92 entre tres. El ajustado acertó 62 y 91 veces.
+El método de la foto más parecida logró 48 y 90. Se ha elegido la opción
+inicial después de ver los resultados. 112 fotos eran del mismo autor.
+
+El ajuste experimental pesa unos 13 KB y se calculó usando exclusivamente
+las 173 fotos de referencia de 32 especies. La prueba no mide el rendimiento
+en todo el catálogo ni en un móvil real. SigLIP se evaluó por separado y
+no está incluido como motor en el teléfono. Las notas de la versión anterior
+se conservan debajo.

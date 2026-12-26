@@ -1,0 +1,471 @@
+{
+  "archivos": {
+    "eficiente": {
+      "modelo": "eficiente",
+      "dimensiones": 1280,
+      "fotos": 230,
+      "manifiesto": "11d2bd3487b4a27f311f03dbd0b15432f04fcf46c749151bfbafc73182b72e4d",
+      "ms_por_foto": 50.692867999998725,
+      "bytes_modelo": 41489084,
+      "origen": "Reloj Astral · EfficientNetV2-S · modelo-20261220-0533",
+      "sha256": "e3737829efb966416adfa3eb5489042b6e05271a1cf5cd09db83252bb41b124b"
+    },
+    "dino": {
+      "modelo": "dino",
+      "dimensiones": 384,
+      "fotos": 230,
+      "manifiesto": "11d2bd3487b4a27f311f03dbd0b15432f04fcf46c749151bfbafc73182b72e4d",
+      "ms_por_foto": 129.2548870000001,
+      "bytes_modelo": 88226304,
+      "origen": "facebookresearch/dinov2:7764ea0f912e53c92e82eb78a2a1631e92725fc8"
+    },
+    "movil": {
+      "modelo": "movil",
+      "dimensiones": 960,
+      "fotos": 230,
+      "manifiesto": "11d2bd3487b4a27f311f03dbd0b15432f04fcf46c749151bfbafc73182b72e4d",
+      "ms_por_foto": 3.3933909999745993,
+      "bytes_modelo": 6020912,
+      "origen": "MobileNetV3Large · ImageNet · TFLite FP16",
+      "sha256": "b613bd1c75639e33129c738a09fd473bc5838f17a674c448e9f34d418c9f3c7f"
+    },
+    "b0": {
+      "modelo": "b0",
+      "dimensiones": 1280,
+      "fotos": 230,
+      "manifiesto": "11d2bd3487b4a27f311f03dbd0b15432f04fcf46c749151bfbafc73182b72e4d",
+      "ms_por_foto": 4.16950049999798,
+      "bytes_modelo": 11805956,
+      "origen": "EfficientNetV2B0 · ImageNet · TFLite FP16",
+      "sha256": "0ea02c010a67017e3535ce6ec65ce857543681c1d6a65413cdfa5e2f49ed3a30"
+    },
+    "mobileclip": {
+      "modelo": "mobileclip",
+      "dimensiones": 512,
+      "fotos": 230,
+      "manifiesto": "11d2bd3487b4a27f311f03dbd0b15432f04fcf46c749151bfbafc73182b72e4d",
+      "ms_por_foto": 90.1719066874982,
+      "bytes_modelo": 339878916,
+      "origen": "OpenCLIP · MobileCLIP-S1 · datacompdr"
+    },
+    "siglip": {
+      "modelo": "siglip",
+      "dimensiones": 768,
+      "fotos": 230,
+      "manifiesto": "11d2bd3487b4a27f311f03dbd0b15432f04fcf46c749151bfbafc73182b72e4d",
+      "ms_por_foto": 189.70120424999948,
+      "bytes_modelo": 812623880,
+      "origen": "OpenCLIP · ViT-B-16-SigLIP · webli"
+    }
+  },
+  "evaluacion": {
+    "eficiente": {
+      "top1": {
+        "aciertos": 28,
+        "ganadas": 0,
+        "perdidas": 0,
+        "media_especies": 0.48276
+      },
+      "top3": {
+        "aciertos": 37,
+        "ganadas": 0,
+        "perdidas": 0,
+        "media_especies": 0.63793
+      }
+    },
+    "eficiente+centro": {
+      "top1": {
+        "aciertos": 30,
+        "ganadas": 5,
+        "perdidas": 3,
+        "media_especies": 0.51724
+      },
+      "top3": {
+        "aciertos": 39,
+        "ganadas": 6,
+        "perdidas": 4,
+        "media_especies": 0.68966
+      }
+    },
+    "eficiente+contraste": {
+      "top1": {
+        "aciertos": 28,
+        "ganadas": 2,
+        "perdidas": 2,
+        "media_especies": 0.48276
+      },
+      "top3": {
+        "aciertos": 37,
+        "ganadas": 1,
+        "perdidas": 1,
+        "media_especies": 0.63793
+      }
+    },
+    "eficiente+contraste+centro": {
+      "top1": {
+        "aciertos": 30,
+        "ganadas": 6,
+        "perdidas": 4,
+        "media_especies": 0.51724
+      },
+      "top3": {
+        "aciertos": 40,
+        "ganadas": 7,
+        "perdidas": 4,
+        "media_especies": 0.7069
+      }
+    },
+    "dino": {
+      "top1": {
+        "aciertos": 19,
+        "ganadas": 4,
+        "perdidas": 13,
+        "media_especies": 0.32759
+      },
+      "top3": {
+        "aciertos": 26,
+        "ganadas": 3,
+        "perdidas": 14,
+        "media_especies": 0.44828
+      }
+    },
+    "dino+centro": {
+      "top1": {
+        "aciertos": 27,
+        "ganadas": 8,
+        "perdidas": 9,
+        "media_especies": 0.46552
+      },
+      "top3": {
+        "aciertos": 37,
+        "ganadas": 9,
+        "perdidas": 9,
+        "media_especies": 0.63793
+      }
+    },
+    "dino+contraste": {
+      "top1": {
+        "aciertos": 20,
+        "ganadas": 4,
+        "perdidas": 12,
+        "media_especies": 0.34483
+      },
+      "top3": {
+        "aciertos": 28,
+        "ganadas": 4,
+        "perdidas": 13,
+        "media_especies": 0.48276
+      }
+    },
+    "dino+contraste+centro": {
+      "top1": {
+        "aciertos": 29,
+        "ganadas": 10,
+        "perdidas": 9,
+        "media_especies": 0.5
+      },
+      "top3": {
+        "aciertos": 39,
+        "ganadas": 8,
+        "perdidas": 6,
+        "media_especies": 0.67241
+      }
+    },
+    "movil": {
+      "top1": {
+        "aciertos": 19,
+        "ganadas": 5,
+        "perdidas": 14,
+        "media_especies": 0.34483
+      },
+      "top3": {
+        "aciertos": 29,
+        "ganadas": 7,
+        "perdidas": 15,
+        "media_especies": 0.51724
+      }
+    },
+    "movil+centro": {
+      "top1": {
+        "aciertos": 24,
+        "ganadas": 6,
+        "perdidas": 10,
+        "media_especies": 0.43103
+      },
+      "top3": {
+        "aciertos": 37,
+        "ganadas": 8,
+        "perdidas": 8,
+        "media_especies": 0.65517
+      }
+    },
+    "movil+contraste": {
+      "top1": {
+        "aciertos": 21,
+        "ganadas": 6,
+        "perdidas": 13,
+        "media_especies": 0.37931
+      },
+      "top3": {
+        "aciertos": 30,
+        "ganadas": 5,
+        "perdidas": 12,
+        "media_especies": 0.53448
+      }
+    },
+    "movil+contraste+centro": {
+      "top1": {
+        "aciertos": 29,
+        "ganadas": 8,
+        "perdidas": 7,
+        "media_especies": 0.51724
+      },
+      "top3": {
+        "aciertos": 36,
+        "ganadas": 7,
+        "perdidas": 8,
+        "media_especies": 0.63793
+      }
+    },
+    "b0": {
+      "top1": {
+        "aciertos": 18,
+        "ganadas": 3,
+        "perdidas": 13,
+        "media_especies": 0.31034
+      },
+      "top3": {
+        "aciertos": 33,
+        "ganadas": 9,
+        "perdidas": 13,
+        "media_especies": 0.58621
+      }
+    },
+    "b0+centro": {
+      "top1": {
+        "aciertos": 20,
+        "ganadas": 4,
+        "perdidas": 12,
+        "media_especies": 0.34483
+      },
+      "top3": {
+        "aciertos": 34,
+        "ganadas": 7,
+        "perdidas": 10,
+        "media_especies": 0.60345
+      }
+    },
+    "b0+contraste": {
+      "top1": {
+        "aciertos": 19,
+        "ganadas": 4,
+        "perdidas": 13,
+        "media_especies": 0.32759
+      },
+      "top3": {
+        "aciertos": 30,
+        "ganadas": 6,
+        "perdidas": 13,
+        "media_especies": 0.53448
+      }
+    },
+    "b0+contraste+centro": {
+      "top1": {
+        "aciertos": 18,
+        "ganadas": 3,
+        "perdidas": 13,
+        "media_especies": 0.31034
+      },
+      "top3": {
+        "aciertos": 38,
+        "ganadas": 8,
+        "perdidas": 7,
+        "media_especies": 0.67241
+      }
+    },
+    "mobileclip": {
+      "top1": {
+        "aciertos": 29,
+        "ganadas": 8,
+        "perdidas": 7,
+        "media_especies": 0.5
+      },
+      "top3": {
+        "aciertos": 39,
+        "ganadas": 9,
+        "perdidas": 7,
+        "media_especies": 0.67241
+      }
+    },
+    "mobileclip+centro": {
+      "top1": {
+        "aciertos": 29,
+        "ganadas": 9,
+        "perdidas": 8,
+        "media_especies": 0.5
+      },
+      "top3": {
+        "aciertos": 39,
+        "ganadas": 10,
+        "perdidas": 8,
+        "media_especies": 0.68966
+      }
+    },
+    "mobileclip+contraste": {
+      "top1": {
+        "aciertos": 26,
+        "ganadas": 6,
+        "perdidas": 8,
+        "media_especies": 0.44828
+      },
+      "top3": {
+        "aciertos": 36,
+        "ganadas": 8,
+        "perdidas": 9,
+        "media_especies": 0.62069
+      }
+    },
+    "mobileclip+contraste+centro": {
+      "top1": {
+        "aciertos": 29,
+        "ganadas": 9,
+        "perdidas": 8,
+        "media_especies": 0.5
+      },
+      "top3": {
+        "aciertos": 40,
+        "ganadas": 12,
+        "perdidas": 9,
+        "media_especies": 0.68966
+      }
+    },
+    "siglip": {
+      "top1": {
+        "aciertos": 29,
+        "ganadas": 12,
+        "perdidas": 11,
+        "media_especies": 0.5
+      },
+      "top3": {
+        "aciertos": 37,
+        "ganadas": 10,
+        "perdidas": 10,
+        "media_especies": 0.63793
+      }
+    },
+    "siglip+centro": {
+      "top1": {
+        "aciertos": 34,
+        "ganadas": 13,
+        "perdidas": 7,
+        "media_especies": 0.58621
+      },
+      "top3": {
+        "aciertos": 44,
+        "ganadas": 12,
+        "perdidas": 5,
+        "media_especies": 0.75862
+      }
+    },
+    "siglip+contraste": {
+      "top1": {
+        "aciertos": 29,
+        "ganadas": 11,
+        "perdidas": 10,
+        "media_especies": 0.5
+      },
+      "top3": {
+        "aciertos": 40,
+        "ganadas": 12,
+        "perdidas": 9,
+        "media_especies": 0.7069
+      }
+    },
+    "siglip+contraste+centro": {
+      "top1": {
+        "aciertos": 35,
+        "ganadas": 12,
+        "perdidas": 5,
+        "media_especies": 0.60345
+      },
+      "top3": {
+        "aciertos": 44,
+        "ganadas": 11,
+        "perdidas": 4,
+        "media_especies": 0.75862
+      }
+    },
+    "combinado": {
+      "top1": {
+        "aciertos": 25,
+        "ganadas": 3,
+        "perdidas": 6,
+        "media_especies": 0.43103
+      },
+      "top3": {
+        "aciertos": 37,
+        "ganadas": 5,
+        "perdidas": 5,
+        "media_especies": 0.63793
+      }
+    },
+    "movil+profesor": {
+      "top1": {
+        "aciertos": 13,
+        "ganadas": 5,
+        "perdidas": 20,
+        "media_especies": 0.22414
+      },
+      "top3": {
+        "aciertos": 27,
+        "ganadas": 4,
+        "perdidas": 14,
+        "media_especies": 0.46552
+      }
+    },
+    "b0+profesor": {
+      "top1": {
+        "aciertos": 13,
+        "ganadas": 3,
+        "perdidas": 18,
+        "media_especies": 0.22414
+      },
+      "top3": {
+        "aciertos": 26,
+        "ganadas": 2,
+        "perdidas": 13,
+        "media_especies": 0.44828
+      }
+    },
+    "eficiente+profesor": {
+      "top1": {
+        "aciertos": 17,
+        "ganadas": 3,
+        "perdidas": 14,
+        "media_especies": 0.2931
+      },
+      "top3": {
+        "aciertos": 28,
+        "ganadas": 4,
+        "perdidas": 13,
+        "media_especies": 0.48276
+      }
+    }
+  },
+  "verificacion": {
+    "coseno_minimo": 0.9998248219490051,
+    "ternas_identicas": 57
+  },
+  "filtros": {
+    "mobileclip": {
+      "minerales_retenidos": 56,
+      "polillas_detectadas": 21,
+      "plantas_detectadas": 21
+    },
+    "siglip": {
+      "minerales_retenidos": 56,
+      "polillas_detectadas": 21,
+      "plantas_detectadas": 21
+    }
+  }
+}

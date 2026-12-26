@@ -65,7 +65,16 @@ const personales=[];
 const norm=s=>s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const entrada=D.ima.map(([name,st,num])=>({name,st,num,key:norm(name+' '+(D.es[name]||''))}));
 const ctx=$('lienzo').getContext('2d',{willReadFrequently:true});
-let motor=null, ultimo=null, leyendo=false, visible=20, comparador=null;
+let motor=null, ultimo=null, leyendo=false, visible=20, comparador=null, perfiles=null, medias=null;
+if(D.ajuste){
+ const media=new Option('Perfil medio · 32 especies','media');
+ const perfil=new Option('Perfil ajustado · 32 especies','perfil');
+ $('modo').prepend(media,perfil);
+ $('modo').value='media';
+ const info=document.createElement('p');
+ info.textContent='Con 139 fotos adicionales de 27 especies, el perfil medio acertó 62 veces en primer lugar y 92 entre las tres opciones. El perfil ajustado acertó 62 y 91 veces. La foto más parecida consiguió 48 y 90 aciertos. Los perfiles se calcularon exclusivamente a partir de las 173 fotos de referencia. Se eligió el perfil medio para iniciar esta prueba después de ver los resultados.';
+ document.querySelector('footer summary').after(info);
+}
 const bytes=b64=>{const s=atob(b64);const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
 function iniciar(){
  const source=$('programa').textContent;
@@ -81,6 +90,11 @@ function iniciar(){
  const wasm=bytes($('wasm').textContent),model=bytes($('pesos').textContent);
  w.postMessage({model,wasm},[model.buffer,wasm.buffer]);
  comparador=galeriaIMA(D.meta,bytes(D.huellas).buffer,D.shaModelo,D.shaDatos);
+ if(D.ajuste){
+   const datos=bytes(D.huellas).buffer;
+   perfiles=crearPerfiles(D.meta,datos,D.ajuste);
+   medias=crearPerfiles(D.meta,datos,{...D.ajuste,pesos:D.ajuste.pesos.map(()=>1)});
+ }
  return w;
 }
 function fallo(t){$('alert').textContent=t;$('estado').textContent='No se pudo completar la comparación.';motor?.terminate();motor=null;espera(false)}
@@ -118,6 +132,8 @@ $('imagen').onchange=async e=>{
 function el(tag,txt,cls=''){let e=document.createElement(tag);e.className=cls;e.textContent=txt;return e}
 function coincidencias(){
  const v=ultimo.h;
+ if($('modo').value==='perfil')return perfiles(v,personales);
+ if($('modo').value==='media')return medias(v,personales);
  if($('modo').value==='base')return Array.from(ultimo.p,(s,i)=>[s,i]).sort((a,b)=>b[0]-a[0]).slice(0,3).map(([s,i])=>({nombre_ima:D.labels[i],base:true}));
  const norm=Math.hypot(...v);let matches=comparador(v);
  for(const p of personales){
@@ -130,11 +146,23 @@ function coincidencias(){
  return matches.sort((a,b)=>b.similitud-a.similitud).slice(0,3);
 }
 function presentar(){
- $('lista').replaceChildren();$('modo').options[0].textContent='Galería ampliable · '+paleta.size+' especies';
+ $('lista').replaceChildren();$('modo').querySelector('[value=galeria]').textContent='Foto más parecida · '+paleta.size+' especies';
+ if(D.ajuste){
+   $('modo').querySelector('[value=media]').textContent='Perfil medio · '+paleta.size+' especies';
+   $('modo').querySelector('[value=perfil]').textContent='Perfil ajustado · '+paleta.size+' especies';
+ }
  $('intro').textContent=$('modo').value==='base'?'Solo muestra etiquetas del modelo anterior. Algunas se entrenaron con fotos equivocadas.':'Se comparan las imágenes de la galería. Puedes añadir referencias de otras especies en la segunda pestaña.';
+ if($('modo').value==='media')$('intro').textContent='Se comparan los rasgos que tienen en común las fotos de cada mineral. Cambia el método para comparar los resultados.';
+ if($('modo').value==='perfil')$('intro').textContent='El entrenamiento da más importancia a los rasgos que ayudan a distinguir minerales de la galería.';
  if(!ultimo)return;
  const opciones=coincidencias();
- if(opciones[0]&&!opciones[0].base&&opciones[0].similitud<.60){
+ if(['perfil','media'].includes($('modo').value)){
+   const vecino=comparador(ultimo.h)[0];
+   if(personales.length===0 && vecino && opciones[0]?.nombre_ima!==vecino.nombre_ima){
+     const aviso=el('p','El perfil y la foto más parecida señalan minerales distintos. Compara los rasgos y prueba otra vista.','disclaimer');
+     aviso.style.color='#ffd69c';$('lista').append(aviso)
+   }
+ }else if(opciones[0]&&!opciones[0].base&&opciones[0].similitud<.60){
    const aviso=el('p','Parecido débil. Prueba otra vista antes de utilizar estas sugerencias.','disclaimer');
    aviso.style.color='#ffd69c';$('lista').append(aviso)
  }
@@ -175,7 +203,7 @@ $('guardar').onclick=()=>{
  const nombre=opcion().name;const f=ultimo.h, n=Math.hypot(...f);
  if(!(n>0)){ $('alert').textContent='Imagen insuficiente. Prueba otra vista.';return }
  personales.push({nombre_ima:nombre,h:f.map(x=>x/n),autor:$('autor').value.trim()});
- paleta.set(nombre,(paleta.get(nombre)||0)+1);borrar();$('referencia').value='';$('modo').value='galeria';seccion('mirar');
+ paleta.set(nombre,(paleta.get(nombre)||0)+1);borrar();$('referencia').value='';if($('modo').value==='base')$('modo').value='galeria';seccion('mirar');
  $('estado').textContent='Referencia añadida para '+nombre+'. Selecciona otra foto para comprobar la comparación.';
  $('alert').textContent='Se conservará hasta cerrar o recargar esta página.'
 };

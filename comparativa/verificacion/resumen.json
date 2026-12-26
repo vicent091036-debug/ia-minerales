@@ -1,0 +1,122 @@
+{
+  "fotos": 139,
+  "especies": 27,
+  "fotos_otros_autores": 17,
+  "metodo_fijado": "eficiente+contraste+centro",
+  "evaluacion": {
+    "eficiente": {
+      "top1": {
+        "aciertos": 48,
+        "ganadas": 0,
+        "perdidas": 0,
+        "media_especies": 0.33889
+      },
+      "top3": {
+        "aciertos": 90,
+        "ganadas": 0,
+        "perdidas": 0,
+        "media_especies": 0.63889
+      }
+    },
+    "eficiente+centro": {
+      "top1": {
+        "aciertos": 62,
+        "ganadas": 23,
+        "perdidas": 9,
+        "media_especies": 0.46543
+      },
+      "top3": {
+        "aciertos": 92,
+        "ganadas": 15,
+        "perdidas": 13,
+        "media_especies": 0.66358
+      }
+    },
+    "eficiente+contraste": {
+      "top1": {
+        "aciertos": 51,
+        "ganadas": 7,
+        "perdidas": 4,
+        "media_especies": 0.34938
+      },
+      "top3": {
+        "aciertos": 88,
+        "ganadas": 4,
+        "perdidas": 6,
+        "media_especies": 0.63889
+      }
+    },
+    "eficiente+contraste+centro": {
+      "top1": {
+        "aciertos": 62,
+        "ganadas": 22,
+        "perdidas": 8,
+        "media_especies": 0.45802
+      },
+      "top3": {
+        "aciertos": 91,
+        "ganadas": 14,
+        "perdidas": 13,
+        "media_especies": 0.67469
+      }
+    },
+    "siglip": {
+      "top1": {
+        "aciertos": 49,
+        "ganadas": 21,
+        "perdidas": 20,
+        "media_especies": 0.37593
+      },
+      "top3": {
+        "aciertos": 76,
+        "ganadas": 15,
+        "perdidas": 29,
+        "media_especies": 0.57284
+      }
+    },
+    "siglip+centro": {
+      "top1": {
+        "aciertos": 56,
+        "ganadas": 25,
+        "perdidas": 17,
+        "media_especies": 0.42222
+      },
+      "top3": {
+        "aciertos": 90,
+        "ganadas": 19,
+        "perdidas": 19,
+        "media_especies": 0.67469
+      }
+    },
+    "siglip+contraste": {
+      "top1": {
+        "aciertos": 55,
+        "ganadas": 24,
+        "perdidas": 17,
+        "media_especies": 0.41296
+      },
+      "top3": {
+        "aciertos": 84,
+        "ganadas": 20,
+        "perdidas": 26,
+        "media_especies": 0.62346
+      }
+    },
+    "siglip+contraste+centro": {
+      "top1": {
+        "aciertos": 56,
+        "ganadas": 24,
+        "perdidas": 16,
+        "media_especies": 0.42222
+      },
+      "top3": {
+        "aciertos": 88,
+        "ganadas": 20,
+        "perdidas": 22,
+        "media_especies": 0.66235
+      }
+    }
+  },
+  "fotos_marcadas": 1,
+  "segundo_metodo": "siglip+contraste+centro"
+}

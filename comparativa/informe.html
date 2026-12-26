@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reloj Astral · Pruebas de reconocimiento</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f3ed;color:#173c3d;font:16px/1.53 system-ui,sans-serif}
+main{width:min(980px,94%);margin:0 auto 52px}header{padding:42px 0 25px}h1,h2,h3,p{margin:0 0 12px}h1{font:500 clamp(36px,6.6vw,65px)/1.07 Georgia;letter-spacing:-.03em;max-width:780px}h2{font-size:23px;line-height:1.26}h3{font-size:18px}p{max-width:76ch}small,.hint{color:#486869;font-size:14px}
+.tag{color:#166f62;font-size:12px;letter-spacing:.13em;font-weight:780;text-transform:uppercase;display:flex;align-items:center;gap:12px;margin-bottom:18px}
+section{padding:clamp(15px,3vw,30px);margin:0 0 18px;border:1px solid #d6dfd9;border-radius:20px;background:#fff}
+.lead{background:#113d40;color:#f9fbf7;border:0;display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.lead small{color:#c3dfda}.lead b{display:block;font:normal clamp(38px,6vw,56px)/1.23 Georgia;color:#aff2d2}
+.lead p{grid-column:1/-1;margin:0;padding-top:16px;border-top:1px solid #49706f}.lead h2{color:#d8f6e8;font-size:16px;margin:0}
+form{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin:20px 0}
+label{font-size:13px;font-weight:700;flex:1;min-width:min(100%,210px)}
+select{display:block;width:100%;margin-top:5px;border:1px solid #94aba9;border-radius:10px;background:white;padding:11px 8px;color:#073d3e;font:500 15px system-ui}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}th,td{padding:11px 5px;text-align:right;border-top:1px solid #e1ece6}th:first-child,td:first-child{text-align:left;width:49%}th{font-size:13px;color:#436363}
+td span{display:inline-block;width:100%;border-radius:5px;padding:4px 7px;background:linear-gradient(to right,#dcf1e7 var(--acierto),#f4f8f6 var(--acierto))}
+tr.elegido{font-weight:bold;color:#0c6151}#aviso{background:#f4f6e9;padding:12px 14px;border-radius:10px}
+a{color:#0a665f;text-underline-offset:3px}summary{cursor:pointer;color:#115e58;font-weight:700}li{margin:5px 0}details{margin-top:12px}
+.fila{padding:14px 0;border-top:1px solid #d7e4df;display:grid;grid-template-columns:1fr 2fr;gap:12px;font-size:14px}
+.fila strong{color:#00734e}footer{margin:20px 8px}footer p{font-size:14px;color:#406161}#casos{max-height:430px;overflow:auto;margin-top:12px}#casos a{overflow-wrap:anywhere}
+@media(max-width:620px){header{padding:24px 4px 15px}.lead{gap:15px}.lead h2{font-size:14px}.lead b{font-size:33px}th,td{font-size:12px;padding:9px 2px}td span{padding:4px}.fila{display:block}.fila a{display:block;margin-bottom:5px}main{width:94%}label{min-width:100%}}
+</style></head>
+<body><main>
+<header>
+<div class="tag"><svg width="26" height="32" viewBox="0 0 26 32" fill="#dbeddf" stroke="#156859" stroke-width="1.5" aria-hidden="true"><path d="M2 23 6 6 15 1 24 11 19 26 10 31Z"/><path d="m6 6 7 11 11-6M13 17l-3 14M15 1l-2 16"/></svg>Reloj Astral · Ensayo sin conexión</div>
+<h1>¿Qué ayuda a reconocer un mineral?</h1>
+<p>Probamos seis modelos con las mismas imágenes. Después comparamos dos de ellos con otras 139 fotos de 27 especies. La galería siempre contenía 173 referencias de 32 especies.</p>
+</header>
+<section class="lead">
+<div><h2>Aciertos a la primera</h2><b>48 → 62</b><small>Con el perfil medio, 14 aciertos más.</small></div>
+<div><h2>Aciertos entre tres</h2><b>90 → 92</b><small>Con el perfil medio, 2 aciertos más.</small></div>
+<p>En las 139 fotos nuevas, agrupar las referencias de cada mineral ayudó sobre todo a poner el nombre correcto en primer lugar. En esta comparación usamos el mismo EfficientNetV2-S en ambos casos.</p>
+</section>
+<section>
+<h2>Compara los resultados</h2>
+<p>Elige una prueba y, si quieres, un mineral. Los números indican cuántas veces apareció el nombre correcto.</p>
+<form onsubmit="return false"><label>Grupo de fotos<select id="muestra"><option value="0">139 fotos nuevas</option><option value="1">57 fotos iniciales</option></select></label>
+<label>Mineral de la foto<select id="especie"></select></label></form>
+<p id="aviso" aria-live="polite"></p>
+<table><thead><tr><th>Método</th><th>A la primera</th><th>Entre tres</th></tr></thead><tbody id="tabla"></tbody></table>
+<p class="hint" style="margin-top:16px">La foto más parecida es una sola referencia. El perfil medio resume las referencias de cada especie. El perfil ajustado además aprende qué rasgos ayudan a distinguirlas. La fila en negrita señala el método inicial del comparador. «Actual» indica EfficientNetV2-S.</p>
+<details><summary>Ver las sugerencias foto por foto</summary>
+<p class="hint">El enlace abre la foto de Wikimedia Commons y requiere internet. El nombre correcto se destaca en verde cuando aparece en la lista.</p>
+<div id="casos"></div></details>
+</section>
+<section><h2>Qué haría con estos resultados</h2>
+<p><b>Mantener EfficientNetV2-S para la prueba sin conexión.</b> SigLIP con el perfil ajustado destacó al principio con 44 aciertos entre 57. En las 139 fotos adicionales obtuvo 88, frente a los 92 del perfil medio con EfficientNetV2-S. Los resultados se refieren a las tres sugerencias.</p>
+<p><b>Revisar las etiquetas dudosas.</b> Tanto MobileCLIP como SigLIP marcaron las 21 fotos con nombres de polillas y las 21 de plantas. Ambos señalaron también una foto de plata entre las 57 iniciales. Conviene revisar las alertas antes de excluir una imagen.</p>
+<p><b>Probar con móviles.</b> De las 139 fotos nuevas, 112 llevan el crédito de un mismo fotógrafo. Faltan fotos de otras personas, fondos y luces. Una especie ausente de la galería todavía puede recibir el nombre de otra parecida.</p>
+<details><summary>Cómo se hizo la prueba</summary>
+<p>Se fijaron los 173 ejemplos de referencia antes de evaluar las consultas. Los seis modelos recibieron los mismos recortes, adaptados a su resolución. En la combinación, cada modelo aporta la mitad de la semejanza de cada foto.</p>
+<p>Las 57 primeras fotos se usaron para comparar métodos. En las 139 adicionales se mantuvieron las mismas referencias y los pesos de aprendizaje. Tras ver los resultados se eligió el perfil medio para abrir el comparador. No se puede afirmar que sea mejor en todos los minerales.</p>
+<p>Se filtraron licencias, categorías y nombres de archivo. Se excluyeron duplicados exactos y en la prueba adicional también se buscaron fotos muy similares. Podrían quedar varias tomas de una misma pieza o etiquetas equivocadas. La galería es independiente de las 380 clases del clasificador original.</p>
+</details></section>
+<footer><p>El informe funciona sin internet. Solo los enlaces externos necesitan conexión.</p>
+<a href="https://github.com/vicent091036-debug/ia-minerales/tree/experimento/especies-ima/comparativa" target="_blank" rel="noopener noreferrer">Código, resultados y créditos del experimento ↗</a></footer>
+</main>
+<script>
+const data=@@CASOS@@;
+const nombres=['Actual · foto más parecida','Actual · perfil medio','Actual · perfil ajustado','SigLIP · foto más parecida','SigLIP · perfil medio','SigLIP · perfil ajustado','DINOv2 · foto más parecida','Actual + DINOv2 al 50 %','MobileNetV3 · foto más parecida','EfficientNetV2-B0 · foto más parecida','MobileCLIP · foto más parecida','DINOv2 · perfil ajustado','MobileNetV3 · perfil ajustado','EfficientNetV2-B0 · perfil ajustado','MobileCLIP · perfil ajustado'];
+const $=id=>document.getElementById(id), es=k=>data.es[k]||k, el=(tag,txt='')=>{let e=document.createElement(tag);e.textContent=txt;return e};
+function grupo(){
+ let todos=data.fotos[+$('muestra').value];
+ $('especie').replaceChildren(new Option('Todas las especies',''));
+ for(let k of [...new Set(todos.map(r=>r[0]))].sort((a,b)=>es(a).localeCompare(es(b),'es')))$('especie').add(new Option(es(k),k));
+ mostrar();
+}
+function mostrar(){
+ const sel=$('especie').value, arr=data.fotos[+$('muestra').value].filter(r=>!sel||r[0]===sel),n=arr.length;
+ $('tabla').replaceChildren();$('casos').replaceChildren();
+ $('aviso').textContent=(sel?es(sel):'Todas las especies')+' · '+n+(n===1?' foto.':' fotos.')+(sel?' Muestra pequeña. Una sola foto puede cambiar el resultado.':' Se eligió entre 32 especies.');
+ for(let j=2;j<arr[0].length;j++){
+   const tr=el('tr');if(j===3)tr.className='elegido';tr.append(el('td',nombres[j-2]));
+   for(let k of [1,3]){
+    const v=arr.filter(r=>r[j].slice(0,k).includes(r[0])).length, td=el('td'),span=el('span',v+' / '+n);
+    span.style.setProperty('--acierto',(100*v/n)+'%');td.append(span);tr.append(td)
+   }
+   $('tabla').append(tr);
+ }
+ for(let r of arr){
+  const item=el('div'),a=el('a',es(r[0])+' ↗');item.className='fila';a.href=r[1];a.target='_blank';a.rel='noopener noreferrer';
+  const d=el('div');
+  for(let [i,label] of [[2,'Foto similar'],[3,'Perfil medio'],[7,'SigLIP ajustado']]){
+   const line=el('div',label+' · ');r[i].forEach((z,k)=>{if(k)line.append(', ');line.append(el(r[0]===z?'strong':'span',es(z)))});
+   d.append(line)
+  }
+  item.append(a,d);$('casos').append(item)
+ }
+}
+$('especie').onchange=mostrar;$('muestra').onchange=grupo;grupo();
+</script></body></html>
